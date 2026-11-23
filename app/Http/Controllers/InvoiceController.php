@@ -15,7 +15,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -287,7 +286,7 @@ class InvoiceController extends Controller
         $method = $request->validate(['method' => ['required', 'in:print,email']], [], ['method' => 'verzendmethode'])['method'];
         $invoice->load('lines', 'organization.invoiceContactPerson');
 
-        $recipient = $invoice->organization->invoiceContactPerson?->email ?? $invoice->organization->email;
+        $recipient = $this->builder->recipient($invoice);
 
         if ($method === 'email' && ! $recipient) {
             throw ValidationException::withMessages(['method' => 'Dit bedrijf heeft geen e-mailadres om de factuur naar te sturen.']);
@@ -296,11 +295,21 @@ class InvoiceController extends Controller
         $this->builder->send($invoice, $method);
 
         if ($method === 'email') {
-            $url = route('invoices.print', $invoice);
-            Mail::raw("Beste klant,\n\nBijgaand factuur {$invoice->number} ter hoogte van € ".number_format($invoice->total(), 2, ',', '.').", te voldoen vóór {$invoice->due_date->format('d-m-Y')}.\n\nU kunt de factuur bekijken via {$url}.\n\nMet vriendelijke groet", fn ($message) => $message->to($recipient)->subject('Factuur '.$invoice->number));
+            $this->builder->emailInvoice($invoice->refresh(), $recipient);
         }
 
         return redirect()->route('invoices.show', $invoice)->with('status', 'Factuur '.$invoice->number.' verstuurd.');
+    }
+
+    public function runSubscriptions(): RedirectResponse
+    {
+        Gate::authorize('invoices.manage');
+
+        $result = $this->builder->runSubscriptions();
+
+        return back()->with('status', $result['drafts'] === 0
+            ? 'Er zijn geen abonnementen die nu gefactureerd moeten worden.'
+            : $result['drafts'].' abonnementsfactuur/facturen aangemaakt, waarvan '.$result['sent'].' verstuurd.');
     }
 
     public function sendMany(Request $request): RedirectResponse

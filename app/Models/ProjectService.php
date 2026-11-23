@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
 #[Guarded(['id'])]
 class ProjectService extends Model
 {
+    public const AUTO_INVOICE = ['off' => 'Handmatig factureren', 'draft' => 'Automatisch conceptfactuur aanmaken', 'send' => 'Automatisch aanmaken en per e-mail versturen'];
+
     /**
      * @return array<string, string>
      */

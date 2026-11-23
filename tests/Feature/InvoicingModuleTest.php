@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\InvoiceBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class InvoicingModuleTest extends TestCase
@@ -365,5 +367,88 @@ class InvoicingModuleTest extends TestCase
         $this->actingAs($admin)->patch(route('invoices.reminders', $invoice));
         $this->assertSame('Herinneringen gepauzeerd', $invoice->refresh()->load('lines', 'payments')->nextAction()['label']);
         $this->actingAs($admin)->get(route('invoices.index', ['tab' => 'outstanding']))->assertOk()->assertSee('Eerstvolgende actie')->assertSee('Herinneringen gepauzeerd');
+    }
+
+    private function countSentMails(): object
+    {
+        $counter = (object) ['count' => 0];
+        Event::listen(MessageSent::class, function () use ($counter) {
+            $counter->count++;
+        });
+
+        return $counter;
+    }
+
+    private function autoSubscription(string $mode, ?string $email = 'klant@example.com'): ProjectService
+    {
+        $project = $this->project();
+        $project->organization->update(['email' => $email, 'invoice_contact_person_id' => null]);
+
+        return $project->services()->create(['name' => 'Onderhoud', 'invoice_method' => 'subscription', 'billing_cycle' => 'monthly', 'price' => 100, 'invoice_from' => today()->subMonths(2)->startOfMonth(), 'auto_invoice' => $mode, 'sort_order' => 1]);
+    }
+
+    public function test_automatic_subscription_creates_and_emails_one_period_per_run_and_keeps_the_period_start(): void
+    {
+        $sent = $this->countSentMails();
+        $service = $this->autoSubscription('send');
+
+        $first = app(InvoiceBuilder::class)->runSubscriptions();
+        $this->assertSame(['drafts' => 1, 'sent' => 1, 'skipped' => 0], $first);
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame(InvoiceStatus::Sent, $invoice->status);
+        $this->assertSame('email', $invoice->sent_method);
+        $this->assertSame(today()->subMonths(2)->startOfMonth()->format('Y-m-d'), $invoice->lines->first()->period_start->format('Y-m-d'));
+        $this->assertSame(1, $sent->count);
+
+        app(InvoiceBuilder::class)->runSubscriptions();
+        $this->assertSame(today()->subMonth()->startOfMonth()->format('Y-m-d'), Invoice::latest('id')->first()->lines->first()->period_start->format('Y-m-d'));
+
+        app(InvoiceBuilder::class)->runSubscriptions();
+        $this->assertSame(3, Invoice::count());
+        $this->assertSame(['drafts' => 0, 'sent' => 0, 'skipped' => 1], app(InvoiceBuilder::class)->runSubscriptions());
+        $this->assertSame(3, $service->invoiceLines()->count());
+    }
+
+    public function test_draft_mode_keeps_the_invoice_a_draft_and_manual_services_are_ignored(): void
+    {
+        $sent = $this->countSentMails();
+        $this->autoSubscription('draft');
+        $this->autoSubscription('off');
+
+        $this->assertSame(1, app(InvoiceBuilder::class)->runSubscriptions()['drafts']);
+        $this->assertSame(InvoiceStatus::Draft, Invoice::firstOrFail()->status);
+        $this->assertSame(0, $sent->count);
+    }
+
+    public function test_send_mode_without_email_address_stays_a_draft_with_a_note(): void
+    {
+        $this->autoSubscription('send', null);
+
+        $result = app(InvoiceBuilder::class)->runSubscriptions();
+
+        $this->assertSame(1, $result['drafts']);
+        $this->assertSame(0, $result['sent']);
+        $this->assertSame(InvoiceStatus::Draft, Invoice::firstOrFail()->status);
+        $this->assertStringContainsString('geen e-mailadres', Invoice::firstOrFail()->events()->latest('id')->first()->description);
+    }
+
+    public function test_artisan_command_and_manual_button_process_subscriptions(): void
+    {
+        $this->autoSubscription('draft');
+        $this->artisan('invoices:run-subscriptions')->expectsOutputToContain('Aangemaakt: 1')->assertSuccessful();
+
+        $this->actingAs($this->admin())->post(route('invoices.run-subscriptions'))->assertRedirect();
+        $this->assertSame(2, Invoice::count());
+    }
+
+    public function test_auto_invoice_setting_is_saved_on_the_service_form(): void
+    {
+        $project = $this->project();
+        $this->actingAs($this->admin())->post(route('projects.services.store', $project), [
+            'name' => 'Hosting', 'invoice_method' => 'subscription', 'billing_cycle' => 'yearly', 'price' => 50, 'auto_invoice' => 'send',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('send', $project->services()->firstOrFail()->auto_invoice);
     }
 }

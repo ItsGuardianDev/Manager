@@ -127,6 +127,7 @@ Route::middleware('auth')->group(function () {
         Route::get('projects/{project}', [InvoiceController::class, 'proposal'])->name('invoices.proposal');
         Route::post('projects/{project}/invoices', [InvoiceController::class, 'storeFromProposal'])->name('invoices.from-proposal');
         Route::post('projects/{project}/write-off', [InvoiceController::class, 'writeOff'])->name('invoices.write-off');
+        Route::post('subscriptions/run', [InvoiceController::class, 'runSubscriptions'])->name('invoices.run-subscriptions');
         Route::post('send-many', [InvoiceController::class, 'sendMany'])->name('invoices.send-many');
         Route::get('invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
         Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');

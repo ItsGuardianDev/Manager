@@ -21,7 +21,7 @@ class InvoiceLine extends Model
      */
     protected function casts(): array
     {
-        return ['quantity' => 'float', 'unit_price' => 'float', 'vat_rate' => 'float', 'discount_percentage' => 'float'];
+        return ['quantity' => 'float', 'unit_price' => 'float', 'vat_rate' => 'float', 'discount_percentage' => 'float', 'period_start' => 'date'];
     }
 
     public function invoice(): BelongsTo

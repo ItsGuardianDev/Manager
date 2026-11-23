@@ -7,7 +7,7 @@
     <x-invoice-nav active="ready" />
     <div class="flex items-center gap-2 text-sm">
         <form method="GET" class="flex gap-2"><input type="hidden" name="tab" value="ready"><input type="search" name="q" value="{{ request('q') }}" placeholder="Zoeken…" class="rounded-lg border-0 px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-brand-600"></form>
-        @can('invoices.manage')<a href="{{ route('invoices.create') }}" class="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800">+ Nieuwe factuur</a>@endcan
+        @can('invoices.manage')<form method="POST" action="{{ route('invoices.run-subscriptions') }}">@csrf<button class="rounded-full px-4 py-2 font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50" title="Verwerkt de abonnementen die op automatisch staan, zoals de nachtelijke run">Abonnementen nu verwerken</button></form><a href="{{ route('invoices.create') }}" class="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800">+ Nieuwe factuur</a>@endcan
     </div>
 </div>
 <div class="flex shrink-0 gap-8 text-sm">

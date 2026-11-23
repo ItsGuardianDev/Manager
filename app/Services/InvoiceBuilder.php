@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\InvoiceMethod;
 use App\Enums\InvoiceStatus;
+use App\Enums\ProjectStatus;
 use App\Enums\TimeEntryStatus;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -14,6 +15,7 @@ use App\Models\ProjectService;
 use App\Models\TimeEntry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -86,7 +88,7 @@ class InvoiceBuilder
     private function subscriptionProposals(Project $project, ProjectService $service): array
     {
         $months = self::CYCLE_MONTHS[$service->billing_cycle?->value ?? 'monthly'] ?? 1;
-        $last = InvoiceLine::where('project_service_id', $service->id)->where('type', 'subscription')->with('invoice')->get()->map(fn ($line) => $line->invoice->invoice_date)->max();
+        $last = InvoiceLine::where('project_service_id', $service->id)->where('type', 'subscription')->with('invoice')->get()->map(fn ($line) => $line->period_start ?? $line->invoice->invoice_date)->max();
         $due = $last ? $last->copy()->addMonthsNoOverflow($months) : ($service->invoice_from ?? $service->start_date ?? today());
 
         if (! $service->price || ($service->end_date && $due->gt($service->end_date))) {
@@ -140,7 +142,7 @@ class InvoiceBuilder
 
             foreach ($selected as $index => $item) {
                 $invoice->lines()->create([
-                    'project_service_id' => $item['service_id'], 'type' => $item['type'], 'description' => $item['description'], 'quantity' => $item['quantity'],
+                    'project_service_id' => $item['service_id'], 'type' => $item['type'], 'period_start' => $item['type'] === 'subscription' ? $item['date'] : null, 'description' => $item['description'], 'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'], 'vat_rate' => $item['vat_rate'], 'discount_percentage' => $item['discount'], 'sort_order' => $index,
                 ]);
                 TimeEntry::whereIn('id', $item['entry_ids'])->update(['invoice_id' => $invoice->id]);
@@ -189,6 +191,69 @@ class InvoiceBuilder
             TimeEntry::where('invoice_id', $invoice->id)->update(['invoiced_at' => now()]);
             $invoice->record('Factuur '.$invoice->number.' verstuurd ('.($method === 'email' ? 'per e-mail' : 'afgedrukt').')');
         });
+    }
+
+    public function recipient(Invoice $invoice): ?string
+    {
+        $invoice->loadMissing('organization.invoiceContactPerson');
+
+        return $invoice->organization->invoiceContactPerson?->email ?? $invoice->organization->email;
+    }
+
+    public function emailInvoice(Invoice $invoice, string $recipient): void
+    {
+        $url = route('invoices.print', $invoice);
+
+        Mail::raw("Beste klant,\n\nBijgaand factuur {$invoice->number} ter hoogte van € ".number_format($invoice->total(), 2, ',', '.').", te voldoen vóór {$invoice->due_date->format('d-m-Y')}.\n\nU kunt de factuur bekijken via {$url}.\n\nMet vriendelijke groet", fn ($message) => $message->to($recipient)->subject('Factuur '.$invoice->number));
+    }
+
+    /**
+     * Invoices every subscription that is due and set to automatic invoicing: one period per service per run,
+     * so missed periods are caught up on the following runs. A service set to "send" falls back to a draft
+     * when the customer has no e-mail address.
+     *
+     * @return array{drafts: int, sent: int, skipped: int}
+     */
+    public function runSubscriptions(): array
+    {
+        $result = ['drafts' => 0, 'sent' => 0, 'skipped' => 0];
+
+        $services = ProjectService::with('project.organization')
+            ->where('invoice_method', InvoiceMethod::Subscription->value)->where('is_active', true)->whereIn('auto_invoice', ['draft', 'send'])
+            ->whereHas('project', fn ($query) => $query->where('status', ProjectStatus::Active)->where('is_invoiceable', true))
+            ->orderBy('id')->get();
+
+        foreach ($services as $service) {
+            $item = collect($this->subscriptionProposals($service->project, $service))->first(fn (array $proposal) => $proposal['ready']);
+
+            if (! $item) {
+                $result['skipped']++;
+
+                continue;
+            }
+
+            $invoice = $this->createDraft($service->project, [$item['key']]);
+            $invoice->record('Automatisch aangemaakt door het abonnement "'.$service->name.'"');
+            $result['drafts']++;
+
+            if ($service->auto_invoice !== 'send') {
+                continue;
+            }
+
+            $recipient = $this->recipient($invoice);
+
+            if (! $recipient) {
+                $invoice->record('Automatisch versturen niet gelukt: geen e-mailadres bij het bedrijf. De factuur blijft een concept.');
+
+                continue;
+            }
+
+            $this->send($invoice->load('lines'), 'email');
+            $this->emailInvoice($invoice->refresh(), $recipient);
+            $result['sent']++;
+        }
+
+        return $result;
     }
 
     public function registerPayment(Invoice $invoice, float $amount, Carbon $paidOn, ?string $note): InvoicePayment

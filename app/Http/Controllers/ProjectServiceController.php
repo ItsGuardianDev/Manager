@@ -159,6 +159,7 @@ class ProjectServiceController extends Controller
             'completion_percentage' => ['nullable', 'integer', 'between:0,100'],
             'is_active' => ['nullable', 'boolean'],
             'billing_cycle' => ['nullable', Rule::enum(BillingCycle::class)],
+            'auto_invoice' => ['nullable', Rule::in(array_keys(ProjectService::AUTO_INVOICE))],
             'hour_lines' => ['nullable', 'array'],
             'hour_lines.*.hour_type_id' => ['nullable', 'exists:hour_types,id'],
             'hour_lines.*.hours' => ['nullable', 'numeric', 'min:0', 'max:99999'],
@@ -176,6 +177,7 @@ class ProjectServiceController extends Controller
             $data[$flag] = $request->boolean($flag);
         }
 
+        $data['auto_invoice'] = $data['invoice_method'] === 'subscription' ? ($data['auto_invoice'] ?? 'off') : 'off';
         $data['billing_cycle'] = $data['invoice_method'] === 'subscription' ? ($data['billing_cycle'] ?? BillingCycle::Monthly->value) : null;
 
         $template = ! empty($data['default_service_id']) ? DefaultService::find($data['default_service_id']) : null;
@@ -236,6 +238,7 @@ class ProjectServiceController extends Controller
         return [
             'defaultServices' => DefaultService::available()->orderBy('name')->get(),
             'cycles' => BillingCycle::options(),
+            'autoInvoiceOptions' => ProjectService::AUTO_INVOICE,
             'revenueGroups' => RevenueGroup::orderBy('name')->pluck('name', 'id'),
             'hourTypes' => HourType::orderBy('name')->get(),
             'costTypes' => CostType::orderBy('name')->get(),
