@@ -89,6 +89,13 @@ if (data) {
 
     const go = (url) => {
         dialog.close();
+
+        if (url === '#tutorial') {
+            window.dispatchEvent(new Event('tutorial:start'));
+
+            return;
+        }
+
         window.location.href = url;
     };
 

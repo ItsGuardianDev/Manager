@@ -3,6 +3,8 @@ import "./palette";
 import "./progress";
 import "./confetti";
 import "./countup";
+import "./wolf";
+import "./tutorial";
 
 
 document.addEventListener('change', (event) => {

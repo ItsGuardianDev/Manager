@@ -58,6 +58,7 @@ function ask(message, options = {}) {
     }
 
     document.body.append(dialog);
+    window.dispatchEvent(new Event('wolf:alert'));
 
     return new Promise((resolve) => {
         let finished = false;
@@ -68,6 +69,7 @@ function ask(message, options = {}) {
 
             finished = true;
             resolve(answer);
+            window.dispatchEvent(new Event('wolf:calm'));
 
             if (dialog.open) {
                 dialog.close();

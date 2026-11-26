@@ -277,3 +277,118 @@
         animation: spin 0.7s linear infinite;
     }
 }
+
+/* Wolfje, the mascot. */
+.wolf {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    width: 132px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.wolf--glide {
+    z-index: 65;
+}
+
+.wolf svg {
+    display: block;
+    overflow: visible;
+}
+
+.wolf[data-dir='left'] svg {
+    transform: scaleX(-1);
+}
+
+.wolf svg * {
+    transform-box: view-box;
+}
+
+.wolf .w-zzz,
+.wolf .w-hearts,
+.wolf .w-alert,
+.wolf .w-mouth,
+.wolf .w-paw {
+    opacity: 0;
+}
+
+.wolf .w-eye { transform-origin: 126px 23px; }
+.wolf .w-head { transform-origin: 102px 38px; }
+.wolf .w-tail { transform-origin: 38px 38px; }
+.wolf .w-flap { transform-origin: 100px 49px; }
+.wolf .w-back-far, .wolf .w-back-near { transform-origin: 42px 50px; }
+.wolf .w-front-far, .wolf .w-front-near { transform-origin: 89px 54px; }
+.wolf .w-ear-near { transform-origin: 118px 16px; }
+.wolf .w-root { transform-origin: 80px 94px; }
+
+/* Lying down while asleep. */
+.wolf[data-state='sleep'] .w-root { transform: translateY(29px); }
+.wolf[data-state='sleep'] .w-leg { opacity: 0; }
+.wolf[data-state='sleep'] .w-paw { opacity: 1; }
+.wolf[data-state='sleep'] .w-head { transform: translate(0, 25px) rotate(14deg); }
+.wolf[data-state='sleep'] .w-eye { transform: scaleY(0.12); }
+.wolf[data-state='sleep'] .w-zzz { opacity: 1; }
+
+.wolf[data-state='howl'] .w-head { transform: rotate(-42deg); }
+.wolf[data-state='howl'] .w-mouth { opacity: 1; }
+.wolf[data-state='howl'] .w-eye { transform: scaleY(0.12); }
+.wolf[data-state='sniff'] .w-head { transform: translateY(12px) rotate(26deg); }
+.wolf[data-state='alert'] .w-head { transform: rotate(-8deg); }
+.wolf[data-state='alert'] .w-eye { transform: scale(1.25); }
+.wolf[data-state='alert'] .w-alert { opacity: 1; }
+.wolf[data-state='pet'] .w-hearts { opacity: 1; }
+.wolf[data-state='pet'] .w-eye { transform: scaleY(0.2); }
+.wolf[data-state='look'] .w-head { transform: rotate(-10deg); }
+.wolf[data-state='talk'] .w-head { transform: rotate(-4deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .wolf--glide { transition: transform 0.9s cubic-bezier(0.22, 0.9, 0.25, 1); }
+
+    .wolf .w-root, .wolf .w-head, .wolf .w-eye { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .wolf .w-leg, .wolf .w-paw, .wolf .w-zzz, .wolf .w-hearts, .wolf .w-alert, .wolf .w-mouth { transition: opacity 0.25s ease; }
+
+    .wolf .w-tail { animation: wolf-tail 2.6s ease-in-out infinite; }
+    .wolf .w-flap { animation: wolf-flap 1.6s ease-in-out infinite; }
+    .wolf .w-eye { animation: wolf-blink 5s infinite; }
+    .wolf .w-ear-near { animation: wolf-ear 7s infinite; }
+    .wolf .w-root { animation: wolf-breathe 3.2s ease-in-out infinite; }
+
+    .wolf[data-state='walk'] .w-root { animation: wolf-bob 0.55s ease-in-out infinite; }
+    .wolf[data-state='walk'] .w-tail { animation-duration: 0.9s; }
+    .wolf[data-state='walk'] .w-flap { animation-duration: 0.55s; }
+    .wolf[data-state='walk'] .w-back-near, .wolf[data-state='walk'] .w-front-far { animation: wolf-step-a 0.55s ease-in-out infinite; }
+    .wolf[data-state='walk'] .w-back-far, .wolf[data-state='walk'] .w-front-near { animation: wolf-step-b 0.55s ease-in-out infinite; }
+    .wolf[data-state='walk'] .w-head { animation: wolf-nod 0.55s ease-in-out infinite; }
+
+    .wolf[data-state='hop'] .w-root { animation: wolf-hop 0.7s cubic-bezier(0.3, 0, 0.3, 1); }
+    .wolf[data-state='hop'] .w-tail { animation-duration: 0.35s; }
+    .wolf[data-state='pet'] .w-tail, .wolf[data-state='talk'] .w-tail { animation-duration: 0.45s; }
+    .wolf[data-state='pet'] .w-hearts { animation: wolf-heart 1.3s ease-out infinite; }
+    .wolf[data-state='talk'] .w-mouth { animation: wolf-talk 0.3s steps(1) infinite; }
+    .wolf[data-state='sleep'] .w-root { animation: wolf-sleep 3.6s ease-in-out infinite; }
+    .wolf[data-state='sleep'] .w-tail { animation: none; transform: rotate(-25deg); }
+    .wolf[data-state='sleep'] .w-zzz { animation: wolf-zzz 3.2s ease-in-out infinite; }
+    .wolf[data-state='howl'] .w-root { animation: wolf-howl 3s ease-in-out; }
+    .wolf[data-state='alert'] .w-ear-near { animation: wolf-ear-up 0.5s ease-in-out infinite alternate; }
+    .wolf[data-state='alert'] .w-alert { animation: wolf-pop 0.45s ease-out; }
+}
+
+@keyframes wolf-tail { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+@keyframes wolf-flap { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes wolf-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes wolf-ear { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-9deg); } 96% { transform: rotate(3deg); } }
+@keyframes wolf-ear-up { from { transform: rotate(-4deg); } to { transform: rotate(6deg); } }
+@keyframes wolf-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.016); } }
+@keyframes wolf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes wolf-nod { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+@keyframes wolf-step-a { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+@keyframes wolf-step-b { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes wolf-hop { 0% { transform: translateY(0) scale(1, 1); } 25% { transform: translateY(-28px) scale(0.96, 1.05); } 55% { transform: translateY(0) scale(1.06, 0.92); } 75% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+@keyframes wolf-howl { 0%, 100% { transform: translateY(0); } 20%, 80% { transform: translateY(-3px) scaleY(1.03); } }
+@keyframes wolf-sleep { 0%, 100% { transform: translateY(29px) scaleY(1); } 50% { transform: translateY(29px) scaleY(1.04); } }
+@keyframes wolf-zzz { 0% { opacity: 0; transform: translate(0, 6px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -8px); } }
+@keyframes wolf-heart { 0% { opacity: 0; transform: translate(0, 8px) scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -18px) scale(1.1); } }
+@keyframes wolf-pop { 0% { transform: translateY(8px) scale(0.2); } 70% { transform: translateY(-3px) scale(1.2); } 100% { transform: none; } }
+@keyframes wolf-talk { 0% { opacity: 1; } 50% { opacity: 0; } }

@@ -46,6 +46,7 @@
         $paletteItems[] = ['group' => 'Acties', 'title' => 'Uren schrijven', 'subtitle' => 'Weekstaat', 'url' => route('hours.week')];
     }
 
+    $paletteItems[] = ['group' => 'Acties', 'title' => 'Tutorial starten', 'subtitle' => 'Wolfje legt de site uit', 'url' => '#tutorial'];
     $paletteItems[] = ['group' => 'Ga naar', 'title' => 'Meldingen', 'subtitle' => 'Persoonlijk', 'url' => route('notifications.index')];
 @endphp
 <div class="flex h-14 shrink-0 items-center justify-between bg-ink px-4 text-white lg:hidden">
@@ -78,6 +79,7 @@
         @endforeach
     </nav>
     <div class="shrink-0 space-y-1 border-t border-white/10 p-3 text-sm">
+        <button type="button" data-tutorial-start class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-white/10"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M7 11v5c0 1.2 2.2 3 5 3s5-1.8 5-3v-5"/></svg>Tutorial</button>
         <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('notifications.*') ? 'bg-brand-500' : 'text-slate-300 hover:bg-white/10' }}">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8Z"/><path d="M10 21h4"/></svg>Meldingen
             @if ($unreadNotifications > 0)<span class="ml-auto grid min-w-5 place-items-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold leading-5">{{ $unreadNotifications }}</span>@endif
@@ -89,6 +91,7 @@
             </summary>
             <div class="absolute bottom-full left-0 z-30 mb-1 w-full rounded-xl bg-white p-1 text-ink shadow-lg ring-1 ring-slate-200">
                 <p class="truncate px-3 py-2 text-xs text-slate-500">{{ $user->email }}</p>
+                <button type="button" data-wolf-toggle class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-100"><span aria-hidden="true">🐺</span><span data-wolf-label>Wolfje verstoppen</span></button>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-slate-100">Uitloggen</button></form>
             </div>
         </details>
@@ -97,6 +100,7 @@
 
 <main class="min-h-0 min-w-0 flex-1 lg:overflow-hidden">@yield('content')</main>
 
+<script type="application/json" id="tutorial-data" data-url="{{ route('tutorial.progress') }}" data-email="{{ $user->email }}">{}</script>
 <script type="application/json" id="palette-data" data-search-url="{{ route('search') }}">@json($paletteItems)</script>
 @if (session('celebrate'))<div data-confetti hidden></div>@endif
 @if (session('status'))

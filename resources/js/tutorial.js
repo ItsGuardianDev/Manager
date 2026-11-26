@@ -1,0 +1,819 @@
+/*
+ * The hands-on tutorial. Wolfje guides you through building a small administration from scratch: a customer, colleagues,
+ * a project with services, hours, a purchase, invoices, leave and absence. Nothing is dimmed or blocked: he highlights
+ * what to do next and notices by himself when a task is really done, by comparing what exists in the database with what
+ * existed when you started.
+ */
+import { celebrate } from './confetti';
+
+const KEY = 'tutorial2';
+const OFFERED = 'tutorial-offered';
+const data = document.getElementById('tutorial-data');
+
+const today = new Date();
+const pad = (value) => String(value).padStart(2, '0');
+const iso = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const ctx = {
+    email: data?.dataset.email ?? '',
+    lastMonth: iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
+    yearStart: iso(new Date(today.getFullYear(), 0, 1)),
+    today: iso(today),
+};
+
+const filled = (element) => element.value.trim().length > 0;
+const hasValue = (value) => (element) => element.value === value;
+const checked = (element) => element.checked;
+const activeTab = (element) => element.classList.contains('text-brand-700');
+const inForm = (form, selector) => `${form} ${selector}`;
+const button = (scope, text) => () => [...document.querySelectorAll(`${scope} button, ${scope} a`)].find((element) => element.textContent.trim().toLowerCase().startsWith(text.toLowerCase()));
+const nameField = () => [...document.querySelectorAll('main input[name="name"]')].pop();
+const submitButton = () => [...document.querySelectorAll('main button[type="submit"], main form button:not([type]), main button[form]')].filter((element) => element.getClientRects().length > 0 && !/annuleren|terug|verwijder|importeren/i.test(element.textContent)).pop();
+const save = () => ({ target: submitButton, text: (element) => `Klik op "${element.textContent.trim()}" om het op te slaan.` });
+
+const FIRST_ORG = { from: '/organizations', selector: 'main table a[href*="/organizations/"]' };
+const FIRST_EMPLOYEE = { from: '/employees', selector: 'main table a[href*="/employees/"]' };
+const FIRST_PROJECT = { from: '/projects', selector: 'main table a[href*="/projects/"]' };
+const FIRST_DRAFT = { from: '/invoicing?tab=drafts', selector: 'main table a[href*="/invoicing/invoices/"]' };
+const FIRST_SENT = { from: '/invoicing?tab=outstanding', selector: 'main table a[href*="/invoicing/invoices/"]' };
+const FIRST_INVOICE = { from: '/invoicing?tab=all', selector: 'main table a[href*="/invoicing/invoices/"]' };
+
+const organizationHints = (typeValue, typeName, namePlaceholder) => [
+    { when: /^\/organizations$/, target: { tag: 'a', text: '+ Nieuw' }, text: 'Klik rechtsboven op "+ Nieuw".' },
+    { when: /^\/organizations\/create/, target: 'select[name="type"]', until: hasValue(typeValue), text: `Kies bij Relatiesoort "${typeName}".` },
+    { when: /^\/organizations\/create/, target: 'input[name="name"]', until: (element) => element.value.trim().length > 2, text: `Typ bij Naam bedrijf een naam, bijvoorbeeld "${namePlaceholder}".` },
+    { when: /^\/organizations\/create/, target: 'input[name="email"]', until: (element) => element.value.includes('@'), optional: true, text: 'Vul een e-mailadres in. Hier stuur je later de facturen naartoe.' },
+    { when: /^\/organizations\/create/, target: 'select[name="payment_term_days"]', until: (element) => element.value !== '30', optional: true, text: 'De betaaltermijn bepaalt de vervaldatum van facturen. Zet hem op 14 dagen.' },
+    { when: /^\/organizations\/create/, ...save() },
+];
+
+const TASKS = [
+    {
+        chapter: 'Relaties', key: 'org_customer', title: 'Maak je eerste klant', go: '/organizations',
+        goal: 'Een klant is een bedrijf waaraan je gaat factureren.',
+        hints: organizationHints('customer', 'Klant', 'Bakkerij De Gouden Korst'),
+    },
+    {
+        chapter: 'Relaties', key: 'person_contact', title: 'Voeg een contactpersoon toe', go: { follow: FIRST_ORG }, needs: 'Maak eerst een klant.',
+        goal: 'Een contactpersoon is een mens bij de klant, die je later de factuur stuurt.',
+        hints: [
+            { when: /^\/organizations\/\d+$/, target: 'button[data-tab-target="people"]', until: activeTab, text: 'Open het tabblad "Contactpersonen bij dit bedrijf".' },
+            { when: /^\/organizations\/\d+$/, target: { tag: 'a', text: 'Nieuwe persoon' }, text: 'Klik op "Nieuwe persoon".' },
+            { when: /^\/people\/create/, target: 'input[name="first_name"]', until: filled, text: 'Typ een voornaam, bijvoorbeeld Piet.' },
+            { when: /^\/people\/create/, target: 'input[name="last_name"]', until: filled, text: 'De achternaam is verplicht, bijvoorbeeld Bakker.' },
+            { when: /^\/people\/create/, target: 'input[name="email"]', until: (element) => element.value.includes('@'), optional: true, text: 'Vul zijn e-mailadres in. Dat gebruik je straks voor de factuur.' },
+            { when: /^\/people\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Relaties', key: 'invoice_contact', title: 'Kies wie de factuur krijgt', go: { follow: FIRST_ORG, suffix: '/edit' }, needs: 'Maak eerst een klant met een contactpersoon.',
+        goal: 'Bij het bedrijf kies je de contactpersoon voor facturen. Daar gaat de factuur per e-mail heen.',
+        hints: [
+            { when: /^\/organizations\/\d+$/, target: { tag: 'a', text: 'Bedrijfsgegevens bewerken' }, text: 'Klik op "Bedrijfsgegevens bewerken".' },
+            { when: /^\/organizations\/\d+\/edit/, target: 'select[name="invoice_contact_person_id"]', until: (element) => element.value !== '', text: 'Scrol naar Facturatievoorkeuren en kies bij Contactpersoon je contactpersoon.' },
+            { when: /^\/organizations\/\d+\/edit/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Relaties', key: 'org_supplier', title: 'Maak een leverancier', go: '/organizations',
+        goal: 'Een leverancier is een bedrijf van wie jij iets koopt. Je hebt hem straks nodig voor de inkoop.',
+        hints: organizationHints('supplier', 'Leverancier', 'Houthandel Van Dijk'),
+    },
+    {
+        chapter: 'Medewerkers', key: 'team', title: 'Maak een team', go: '/teams',
+        goal: 'Teams groeperen medewerkers. Elk team kan een teammanager hebben.',
+        hints: [
+            { when: /^\/teams/, target: nameField, until: filled, text: 'Typ onder Nieuw team een naam, bijvoorbeeld Ontwerp.' },
+            { when: /^\/teams/, target: button('main', 'Team aanmaken'), text: 'Klik op "Team aanmaken".' },
+        ],
+    },
+    {
+        chapter: 'Medewerkers', key: 'self_employee', title: 'Maak jezelf medewerker', go: '/employees/create', kind: 'state',
+        goal: 'Zonder medewerkerprofiel kun je geen uren schrijven. Je koppelt het profiel aan je eigen inlogaccount.',
+        hints: [
+            { when: /^\/employees$/, target: { tag: 'a', text: '+ Nieuwe medewerker' }, text: 'Klik op "+ Nieuwe medewerker".' },
+            { when: /^\/employees\/create/, target: 'input[name="first_name"]', until: filled, text: 'Typ je eigen voornaam.' },
+            { when: /^\/employees\/create/, target: 'input[name="last_name"]', until: filled, text: 'En je achternaam.' },
+            { when: /^\/employees\/create/, target: 'input[name="email"]', until: (element) => element.value.trim().toLowerCase() === ctx.email.toLowerCase(), text: () => `Typ bij E-mail werk precies ${ctx.email}. Zo koppelt het systeem dit profiel aan je account.` },
+            { when: /^\/employees\/create/, target: 'input[name="invite"]', until: checked, text: 'Vink "Uitnodiging per e-mail versturen" aan. Je wachtwoord blijft hetzelfde en je blijft ingelogd.' },
+            { when: /^\/employees\/create/, target: 'select[name="user_group_id"]', until: (element) => element.value !== '', text: 'Kies bij Gebruikersgroep "Beheerder".' },
+            { when: /^\/employees\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Medewerkers', key: 'colleague', title: 'Voeg een collega toe', go: '/employees/create',
+        goal: 'Een tweede medewerker, bijvoorbeeld Sanne. Je gaat voor haar verlof regelen, want je kunt je eigen verlof niet goedkeuren.',
+        hints: [
+            { when: /^\/employees$/, target: { tag: 'a', text: '+ Nieuwe medewerker' }, text: 'Klik op "+ Nieuwe medewerker".' },
+            { when: /^\/employees\/create/, target: 'input[name="first_name"]', until: filled, text: 'Typ de voornaam van je collega, bijvoorbeeld Sanne.' },
+            { when: /^\/employees\/create/, target: 'input[name="last_name"]', until: filled, text: 'En de achternaam.' },
+            { when: /^\/employees\/create/, target: 'input[name="email"]', until: (element) => element.value.includes('@') && element.value.trim().toLowerCase() !== ctx.email.toLowerCase(), text: 'Geef haar een ander e-mailadres dan het jouwe, bijvoorbeeld sanne@example.com.' },
+            { when: /^\/employees\/create/, target: 'input[name="hired_at"]', until: filled, optional: true, text: 'Vul bij Datum in dienst de eerste januari van dit jaar in.' },
+            { when: /^\/employees\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Medewerkers', key: 'contract', title: 'Geef een medewerker een contract', go: { follow: FIRST_EMPLOYEE }, needs: 'Maak eerst een medewerker.',
+        goal: 'Het contract bepaalt de contractvorm en het aantal uren per week.',
+        hints: [
+            { when: /^\/employees\/\d+$/, target: 'button[data-tab-target="contracts"]', until: activeTab, text: 'Open het tabblad Contracten.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/contracts"]', 'input[name="start_date"]'), until: filled, text: 'Vul onder Nieuw contract de Startdatum in, bijvoorbeeld de eerste januari.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/contracts"]', 'input[name="hours_per_week"]'), until: filled, text: 'Vul het aantal Uren per week in, bijvoorbeeld 40.' },
+            { when: /^\/employees\/\d+$/, target: button('form[action$="/contracts"]', 'Contract toevoegen'), text: 'Klik op "Contract toevoegen".' },
+        ],
+    },
+    {
+        chapter: 'Medewerkers', key: 'schedule', title: 'Maak een rooster', go: { follow: FIRST_EMPLOYEE }, needs: 'Maak eerst een medewerker.',
+        goal: 'Het rooster zegt op welke dagen iemand werkt. Daarmee rekent het systeem verlofuren uit.',
+        hints: [
+            { when: /^\/employees\/\d+$/, target: 'button[data-tab-target="schedule"]', until: activeTab, text: 'Open het tabblad Rooster.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/schedules"]', 'input[name="effective_from"]'), until: filled, text: () => `Vul de Begindatum in, bijvoorbeeld ${ctx.yearStart}.` },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/schedules"]', 'input[name="cost_rate"]'), until: filled, text: 'Vul de Kostprijs per uur in: wat een uur van deze medewerker jou kost, bijvoorbeeld 60.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/schedules"]', 'input[name="sales_rate"]'), until: filled, text: 'Vul het Verkooptarief in: wat je gemiddeld voor een uur rekent, bijvoorbeeld 110. De werkdagen staan al ingevuld.' },
+            { when: /^\/employees\/\d+$/, target: button('form[action$="/schedules"]', 'Rooster opslaan'), text: 'Klik op "Rooster opslaan".' },
+        ],
+    },
+    {
+        chapter: 'Medewerkers', key: 'leave_balance', title: 'Geef verlofuren', go: { follow: FIRST_EMPLOYEE }, needs: 'Maak eerst een medewerker.',
+        goal: 'Zonder verlofsaldo kan niemand verlof opnemen. Je kent hier uren toe.',
+        hints: [
+            { when: /^\/employees\/\d+$/, target: 'button[data-tab-target="leave"]', until: activeTab, text: 'Open het tabblad Verlof.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/balance"]', 'select[name="action"]'), until: (element) => element.value !== '' && element.selectedOptions[0]?.textContent.trim() === 'Toekenning', text: 'Kies bij Actie "Toekenning".' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/balance"]', 'input[name="hours"]'), until: filled, text: 'Vul bij Uren in hoeveel verlofuren je toekent, bijvoorbeeld 200.' },
+            { when: /^\/employees\/\d+$/, target: button('form[action$="/balance"]', 'Opslaan'), text: 'Klik op Opslaan.' },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'project', title: 'Start een project', go: '/projects', needs: 'Maak eerst een klant.',
+        goal: 'Een project is een opdracht voor een klant.',
+        hints: [
+            { when: /^\/projects$/, target: button('main', '+ Nieuw'), until: () => document.getElementById('new-project')?.open, text: 'Klik op "+ Nieuw".' },
+            { when: /^\/projects$/, target: '#new-project select[name="organization_id"]', until: (element) => element.value !== '', text: 'Kies bij Bedrijf je klant.' },
+            { when: /^\/projects$/, target: '#new-project input[name="name"]', until: filled, text: 'Typ een projectnaam, bijvoorbeeld "Nieuwe website".' },
+            { when: /^\/projects$/, target: button('#new-project', 'Toevoegen'), text: 'Klik op Toevoegen.' },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'service_hours', title: 'Voeg een dienst met uren toe', go: { follow: FIRST_PROJECT, suffix: '/services/create' }, needs: 'Maak eerst een project.',
+        goal: 'Een dienst is wat je verkoopt. Bij nacalculatie factureer je de uren die echt gemaakt zijn.',
+        hints: [
+            { when: /^\/projects\/\d+$/, target: { tag: 'a', text: 'Voeg dienst toe' }, text: 'Klik op "Voeg dienst toe".' },
+            { when: /\/services\/create/, target: 'input[name="name"]', until: filled, text: 'Typ een omschrijving, bijvoorbeeld "Ontwerp".' },
+            { when: /\/services\/create/, target: 'select[name="invoice_method"]', until: hasValue('after_calculation'), text: 'Kies als Factuurmethode "Nacalculatie".' },
+            { when: /\/services\/create/, target: button('main', '+ Voeg urensoort toe'), until: () => document.querySelector('select[name^="hour_lines"]'), text: 'Klik onder Urenregistratie op "+ Voeg urensoort toe".' },
+            { when: /\/services\/create/, target: 'select[name^="hour_lines"][name$="[hour_type_id]"]', until: (element) => element.value !== '', text: 'Kies een urensoort, bijvoorbeeld Architect.' },
+            { when: /\/services\/create/, target: 'input[name^="hour_lines"][name$="[hours]"]', until: filled, text: 'Vul het budget aan uren in, bijvoorbeeld 10, en eventueel een uurtarief.' },
+            { when: /\/services\/create/, target: 'input[name="allow_hours"]', until: checked, text: 'Laat "Uren mogen worden geboekt" aangevinkt, anders kan niemand uren op deze dienst schrijven.' },
+            { when: /\/services\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'service_fixed', title: 'Voeg een dienst met vaste prijs toe', go: { follow: FIRST_PROJECT, suffix: '/services/create' }, needs: 'Maak eerst een project.',
+        goal: 'Bij een vaste prijs spreek je vooraf een bedrag af en factureer je het één keer.',
+        hints: [
+            { when: /^\/projects\/\d+$/, target: { tag: 'a', text: 'Voeg dienst toe' }, text: 'Klik op "Voeg dienst toe".' },
+            { when: /\/services\/create/, target: 'input[name="name"]', until: filled, text: 'Typ een omschrijving, bijvoorbeeld "Logo".' },
+            { when: /\/services\/create/, target: 'select[name="invoice_method"]', until: hasValue('fixed_price'), text: 'Kies als Factuurmethode "Vaste prijs".' },
+            { when: /\/services\/create/, target: 'input[name="price"]', until: (element) => Number(element.value) > 0, text: 'Vul de prijs in, bijvoorbeeld 750 (excl. btw).' },
+            { when: /\/services\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'service_subscription', title: 'Voeg een abonnement toe', go: { follow: FIRST_PROJECT, suffix: '/services/create' }, needs: 'Maak eerst een project.',
+        goal: 'Een abonnement factureer je telkens opnieuw, bijvoorbeeld elke maand. Je laat het systeem dat zelf doen.',
+        hints: [
+            { when: /^\/projects\/\d+$/, target: { tag: 'a', text: 'Voeg dienst toe' }, text: 'Klik op "Voeg dienst toe".' },
+            { when: /\/services\/create/, target: 'input[name="name"]', until: filled, text: 'Typ een omschrijving, bijvoorbeeld "Hosting".' },
+            { when: /\/services\/create/, target: 'select[name="invoice_method"]', until: hasValue('subscription'), text: 'Kies als Factuurmethode "Abonnement".' },
+            { when: /\/services\/create/, target: 'input[name="price"]', until: (element) => Number(element.value) > 0, text: 'Vul de prijs per periode in, bijvoorbeeld 25.' },
+            { when: /\/services\/create/, target: 'select[name="auto_invoice"]', until: (element) => element.value !== 'off', text: 'Kies bij Facturatie "Automatisch conceptfactuur aanmaken". Dan maakt het systeem de facturen zelf.' },
+            { when: /\/services\/create/, target: 'input[name="invoice_from"]', until: hasValue(ctx.lastMonth), text: () => `Vul bij Factureren vanaf ${ctx.lastMonth} in (de eerste dag van vorige maand). Dan staat er straks een periode klaar om te factureren.` },
+            { when: /\/services\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'hours_written', title: 'Schrijf je eerste uren', go: '/hours/week', needs: 'Maak eerst een project met een dienst waarop uren mogen worden geboekt, en je eigen medewerkerprofiel.',
+        goal: 'In de weekstaat typ je per dag hoeveel uur je aan welke dienst werkte.',
+        hints: [
+            { when: /^\/hours\/week/, target: button('main', '+ Rij toevoegen'), until: () => document.querySelector('select[name="rows[0][project_id]"]'), text: 'Klik op "+ Rij toevoegen".' },
+            { when: /^\/hours\/week/, target: 'select[name="rows[0][project_id]"]', until: (element) => element.value !== '', text: 'Kies je project.' },
+            { when: /^\/hours\/week/, target: 'select[name="rows[0][project_service_id]"]', until: (element) => element.value !== '', text: 'Kies de dienst met nacalculatie.' },
+            { when: /^\/hours\/week/, target: 'select[name="rows[0][hour_type_id]"]', until: (element) => element.value !== '', text: 'Kies de urensoort.' },
+            { when: /^\/hours\/week/, target: () => document.querySelector(`input[name="rows[0][hours][${ctx.today}]"]`) ?? document.querySelector('input[name^="rows[0][hours]"]'), until: (element) => element.value !== '', text: 'Typ in het vakje van vandaag het aantal uren, bijvoorbeeld 6.' },
+            { when: /^\/hours\/week/, target: button('main', 'Opslaan'), text: 'Klik op Opslaan.' },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'hours_submitted', title: 'Dien je uren in', go: '/hours/week', needs: 'Schrijf eerst uren.',
+        goal: 'Je dient de week in zodat iemand de uren kan goedkeuren.',
+        hints: [
+            { when: /^\/hours\/week/, target: button('main', 'Week indienen'), text: 'Klik op "Week indienen ter goedkeuring".' },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'hours_approved', title: 'Keur de uren goed', go: '/hours/approvals', needs: 'Dien eerst uren in.',
+        goal: 'Pas goedgekeurde uren komen op een factuur. Als beheerder mag je alles goedkeuren.',
+        hints: [
+            { when: /^\/hours\/approvals/, target: 'main input[type="checkbox"]', until: (element) => document.querySelectorAll('main tbody input[type="checkbox"]:checked').length > 0, text: 'Vink de ingediende urenregel aan.' },
+            { when: /^\/hours\/approvals/, target: button('main', 'Goedkeuren'), text: 'Klik op Goedkeuren.' },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'purchase', title: 'Boek een inkoop', go: '/purchases/create', needs: 'Maak eerst een project met een dienst en een leverancier.',
+        goal: 'Een inkoop is een rekening van een leverancier die bij een project hoort.',
+        hints: [
+            { when: /^\/purchases\/create/, target: 'select[name="project_id"]', until: (element) => element.value !== '', text: 'Kies het project.' },
+            { when: /^\/purchases\/create/, target: 'select[name="supplier_id"]', until: (element) => element.value !== '', text: 'Kies bij Crediteur je leverancier.' },
+            { when: /^\/purchases\/create/, target: 'input[name="description"]', until: filled, text: 'Typ een omschrijving, bijvoorbeeld "Houten maquette".' },
+            { when: /^\/purchases\/create/, target: 'select[name="lines[0][project_service_id]"]', until: (element) => element.value !== '', text: 'Kies onder Regels de dienst waarop de kosten geboekt worden.' },
+            { when: /^\/purchases\/create/, target: 'input[name="lines[0][unit_price]"]', until: filled, text: 'Vul de Prijs in, bijvoorbeeld 120.' },
+            { when: /^\/purchases\/create/, ...save() },
+        ],
+    },
+    {
+        chapter: 'Projecten en uren', key: 'purchase_processed', title: 'Verwerk de inkoop', go: '/purchases', needs: 'Boek eerst een inkoop.',
+        goal: 'Met Verwerken zeg je dat je de boeking gecontroleerd hebt.',
+        hints: [{ when: /^\/purchases$/, target: button('main', 'Verwerken'), text: 'Klik bij je boeking op Verwerken.' }],
+    },
+    {
+        chapter: 'Facturen', key: 'invoice_draft', title: 'Maak je eerste factuur', go: '/invoicing', needs: 'Je hebt goedgekeurde uren of een dienst met vaste prijs nodig.',
+        goal: 'Onder Te factureren staat wat klaarstaat. Je maakt er een conceptfactuur van.',
+        hints: [
+            { when: /^\/invoicing$/, target: 'main table a[href*="/invoicing/projects/"]', text: 'Klik op het project in de lijst.' },
+            { when: /^\/invoicing\/projects\/\d+/, target: 'main input[type="checkbox"]', until: () => document.querySelectorAll('main input[type="checkbox"]:checked').length > 0, text: 'Vink de regels aan die je wilt factureren.' },
+            { when: /^\/invoicing\/projects\/\d+/, target: button('main', 'Maak factuur'), text: 'Klik op "Maak factuur".' },
+        ],
+    },
+    {
+        chapter: 'Facturen', key: 'invoice_sent', title: 'Verstuur de factuur', go: { follow: FIRST_DRAFT }, needs: 'Maak eerst een conceptfactuur.',
+        goal: 'Bij het versturen krijgt de factuur zijn nummer en wordt hij vergrendeld.',
+        hints: [
+            { when: /^\/invoicing\/invoices\/\d+/, target: 'input[name="method"][value="email"]', until: checked, text: 'Kies "Verzenden per e-mail". Heeft het bedrijf geen e-mailadres, kies dan "PDF afdrukken".' },
+            { when: /^\/invoicing\/invoices\/\d+/, target: button('main', 'Verstuur factuur'), text: 'Klik op "Verstuur factuur".' },
+        ],
+    },
+    {
+        chapter: 'Facturen', key: 'payment', title: 'Registreer een betaling', go: { follow: FIRST_SENT }, needs: 'Verstuur eerst een factuur.',
+        goal: 'De klant betaalt vaak in delen. Je noteert elke betaling.',
+        hints: [
+            { when: /^\/invoicing\/invoices\/\d+/, target: 'input[name="amount"]', until: filled, text: 'Vul bij Bedrag een deel van het totaal in, een eerste termijn.' },
+            { when: /^\/invoicing\/invoices\/\d+/, target: button('main', 'Verwerk betaling'), text: 'Klik op "Verwerk betaling".' },
+        ],
+    },
+    {
+        chapter: 'Facturen', key: 'invoice_paid', title: 'Rond de betaling af', go: { follow: FIRST_SENT }, needs: 'Registreer eerst een deelbetaling.',
+        goal: 'Registreer het restant. Dan wordt de factuur Betaald.',
+        hints: [
+            { when: /^\/invoicing\/invoices\/\d+/, target: 'input[name="amount"]', until: filled, text: 'Vul het bedrag in dat nog Openstaand is.' },
+            { when: /^\/invoicing\/invoices\/\d+/, target: button('main', 'Verwerk betaling'), text: 'Klik op "Verwerk betaling". Is alles betaald, dan krijg je confetti.' },
+        ],
+    },
+    {
+        chapter: 'Facturen', key: 'subscription_run', title: 'Laat een abonnement zichzelf factureren', go: '/invoicing', needs: 'Maak eerst een abonnement met Factureren vanaf in het verleden.',
+        goal: 'Elke ochtend doet het systeem dit vanzelf. Nu doe je het met de hand.',
+        hints: [{ when: /^\/invoicing$/, target: button('main', 'Abonnementen nu verwerken'), text: 'Klik op "Abonnementen nu verwerken". Daarna staat er een conceptfactuur voor je abonnement.' }],
+    },
+    {
+        chapter: 'Facturen', key: 'credit', title: 'Maak een creditfactuur', go: { follow: FIRST_INVOICE }, needs: 'Verstuur eerst een factuur.',
+        goal: 'Een verstuurde factuur wijzig je nooit. Maak je een fout, dan crediteer je hem en maak je een nieuwe.',
+        hints: [
+            { when: /^\/invoicing\/invoices\/\d+/, target: button('main', 'Creditfactuur maken'), text: 'Klik op "Creditfactuur maken" en bevestig. Er ontstaat een nieuw concept met negatieve bedragen.' },
+            { when: /^\/invoicing\/invoices\/\d+/, text: 'Dit is een concept. Ga terug naar Facturen en open een verstuurde factuur: alleen die kun je crediteren.' },
+        ],
+    },
+    {
+        chapter: 'Verlof en verzuim', key: 'leave_request', title: 'Vraag verlof aan voor je collega', go: '/employees', needs: 'Maak eerst een collega met een rooster en verlofuren.',
+        goal: 'Open je collega, niet jezelf: je kunt je eigen verlof straks niet goedkeuren.',
+        hints: [
+            { when: /^\/employees$/, target: 'main table', text: 'Klik op de naam van je collega.' },
+            { when: /^\/employees\/\d+$/, target: 'button[data-tab-target="leave"]', until: activeTab, text: 'Open het tabblad Verlof.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/leave"]', 'input[name="start_date"]'), until: filled, text: 'Kies onder Verlof aanvragen de datum Van, bijvoorbeeld volgende maandag.' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/leave"]', 'input[name="end_date"]'), until: filled, text: 'En Tot en met, dezelfde dag voor één dag verlof. Laat Uren leeg: het systeem rekent het uit het rooster.' },
+            { when: /^\/employees\/\d+$/, target: button('form[action$="/leave"]', 'Aanvragen'), text: 'Klik op Aanvragen.' },
+        ],
+    },
+    {
+        chapter: 'Verlof en verzuim', key: 'leave_approved', title: 'Keur het verlof goed', go: '/leave-requests', needs: 'Vraag eerst verlof aan voor je collega.',
+        goal: 'Leidinggevenden handelen verlof af. Bij goedkeuren gaan de uren van het saldo af.',
+        hints: [{ when: /^\/leave-requests/, target: button('main', 'Goedkeuren'), text: 'Klik bij de aanvraag van je collega op Goedkeuren.' }],
+    },
+    {
+        chapter: 'Verlof en verzuim', key: 'absence', title: 'Meld iemand ziek', go: '/absences', needs: 'Maak eerst een medewerker.',
+        goal: 'Zo houdt het systeem verzuim bij en rekent het het verzuimpercentage uit.',
+        hints: [
+            { when: /^\/absences/, target: 'main select[name="employee_id"]', until: (element) => element.value !== '', text: 'Kies onder Ziek melden je collega.' },
+            { when: /^\/absences/, target: 'main input[name="start_date"]', until: filled, text: 'Vul de Eerste ziektedag in.' },
+            { when: /^\/absences/, target: 'main input[name="percentage"]', until: filled, optional: true, text: 'Vul de Arbeidsongeschiktheid in procenten in, bijvoorbeeld 100.' },
+            { when: /^\/absences/, target: button('main', 'Registreren'), text: 'Klik op Registreren.' },
+        ],
+    },
+];
+
+const readState = () => {
+    try {
+        return JSON.parse(localStorage.getItem(KEY));
+    } catch {
+        return null;
+    }
+};
+
+const writeState = () => localStorage.setItem(KEY, JSON.stringify({ baseline: state.baseline, done: state.done, skipped: state.skipped, collapsed: state.collapsed }));
+
+const state = { baseline: {}, done: [], skipped: [], collapsed: false, available: [], counts: {}, active: false, shown: null, celebrating: false, listing: false };
+let card = null;
+let ring = null;
+let loop = null;
+let polling = null;
+
+const visible = (element) => element && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+
+const findTarget = (spec) => {
+    if (!spec) {
+        return null;
+    }
+
+    if (typeof spec === 'function') {
+        const found = spec();
+
+        return visible(found) ? found : null;
+    }
+
+    if (typeof spec === 'string') {
+        return [...document.querySelectorAll(spec)].find(visible) ?? null;
+    }
+
+    const needle = spec.text.toLowerCase();
+
+    return [...document.querySelectorAll(spec.tag ?? '*')].find((element) => visible(element) && element.textContent.trim().toLowerCase().startsWith(needle)) ?? null;
+};
+
+const tasks = () => TASKS.filter((task) => state.available.includes(task.key));
+const isDone = (task) => state.done.includes(task.key);
+const currentTask = () => tasks().find((task) => !isDone(task) && !state.skipped.includes(task.key));
+
+const taskDone = (task) => {
+    const count = state.counts[task.key] ?? 0;
+
+    return task.kind === 'state' ? count > 0 : count > (state.baseline[task.key] ?? 0);
+};
+
+const path = () => location.pathname + location.search;
+
+const destination = async (go) => {
+    if (typeof go === 'string') {
+        return go;
+    }
+
+    try {
+        const response = await fetch(go.follow.from, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+        const href = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector(go.follow.selector)?.getAttribute('href');
+
+        return href ? new URL(href, location.origin).pathname + (go.suffix ?? '') : null;
+    } catch {
+        return null;
+    }
+};
+
+/* The first hint for this page that still has something left to do. */
+const activeHint = (task) => {
+    for (const hint of task.hints) {
+        if (!hint.when.test(path())) {
+            continue;
+        }
+
+        const target = findTarget(hint.target);
+
+        if (hint.target && !target) {
+            continue;
+        }
+
+        if (hint.until && target && hint.until(target)) {
+            continue;
+        }
+
+        return { hint, target };
+    }
+
+    return null;
+};
+
+const el = (html) => {
+    const template = document.createElement('template');
+
+    template.innerHTML = html.trim();
+
+    return template.content.firstElementChild;
+};
+
+const build = () => {
+    card = el(`
+        <div class="fixed bottom-4 right-4 z-[55] flex max-w-[calc(100vw-1rem)] items-end gap-0 opacity-0 transition-opacity duration-500" data-tutorial-card>
+            <div class="w-[19.5rem] translate-y-2 rounded-2xl bg-white p-4 text-ink shadow-2xl ring-1 ring-slate-200 transition-transform duration-500 motion-reduce:transition-none" data-body></div>
+        </div>`);
+    ring = el('<div class="pointer-events-none fixed z-[54] rounded-xl opacity-0 ring-2 ring-white/90 motion-reduce:transition-none" data-tutorial-ring style="box-shadow:0 0 0 4px rgba(58,181,189,.45),0 0 0 9999px rgba(15,23,42,.62);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease"></div>');
+    document.body.append(ring, card);
+    requestAnimationFrame(() => {
+        card.classList.remove('opacity-0');
+        card.firstElementChild.classList.remove('translate-y-2');
+    });
+    card.addEventListener('click', onCardClick);
+};
+
+const dockWolf = (instant = false) => {
+    if (!card) {
+        return;
+    }
+
+    const size = window.wolfControl?.size ?? { width: 132, height: 83 };
+    const box = card.firstElementChild.getBoundingClientRect();
+    const narrow = window.innerWidth < 720;
+    const x = narrow ? window.innerWidth - size.width - 8 : box.left - size.width + 22;
+    const y = narrow ? box.top - size.height + 12 : box.bottom - size.height + 6;
+
+    window.wolfControl?.guide(Math.max(4, x), Math.max(4, y), 1, instant);
+};
+
+const progressBar = () => {
+    const list = tasks();
+    const done = list.filter(isDone).length;
+
+    return { done, total: list.length, percent: list.length ? (done / list.length) * 100 : 0 };
+};
+
+const checklist = () => {
+    const chapters = [...new Set(tasks().map((task) => task.chapter))];
+
+    return chapters.map((chapter) => `
+        <p class="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 first:mt-0">${chapter}</p>
+        ${tasks().filter((task) => task.chapter === chapter).map((task) => `
+            <div class="flex items-center gap-2 py-0.5 text-sm ${isDone(task) ? 'text-slate-400' : state.skipped.includes(task.key) ? 'text-slate-400 line-through' : 'text-ink'}">
+                <span class="grid size-4 shrink-0 place-items-center rounded-full ${isDone(task) ? 'bg-emerald-500 text-white' : 'ring-1 ring-inset ring-slate-300'}">${isDone(task) ? '<svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : ''}</span>
+                <span class="truncate">${task.title}</span>
+            </div>`).join('')}`).join('');
+};
+
+const draw = (view) => {
+    const body = card.firstElementChild;
+    const progress = progressBar();
+    const key = JSON.stringify(view);
+
+    if (state.shown === key) {
+        return;
+    }
+
+    state.shown = key;
+    body.style.opacity = '0';
+
+    setTimeout(() => {
+        if (!card) {
+            return;
+        }
+
+        body.innerHTML = view.html;
+        body.style.transition = 'opacity .25s ease';
+        body.style.opacity = '1';
+        dockWolf();
+        window.wolfControl?.mode('talk');
+        setTimeout(() => window.wolfControl?.mode('idle'), view.talk ?? 900);
+    }, state.shown === null ? 0 : 140);
+
+    return progress;
+};
+
+const header = (progress, label) => `
+    <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-700">${label}</span>
+        <span class="flex shrink-0 items-center gap-1">
+            <button type="button" data-list class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Checklist"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+            <button type="button" data-collapse class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Kleiner maken"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+            <button type="button" data-stop class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutorial stoppen"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </span>
+    </div>
+    <div class="mb-3 h-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-brand-500 transition-[width] duration-700 ease-out" style="width:${progress.percent}%"></div></div>`;
+
+const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+
+const render = async () => {
+    if (!state.active || !card) {
+        return;
+    }
+
+    const body = card.firstElementChild;
+    const progress = progressBar();
+
+    if (state.collapsed) {
+        const task = currentTask();
+
+        draw({ id: 'collapsed', html: `<button type="button" data-expand class="flex w-full items-center gap-2 text-left text-sm font-medium"><span class="size-2 rounded-full bg-brand-500"></span><span class="flex-1 truncate">${escape(task?.title ?? 'Tutorial')}</span><span class="text-xs text-slate-400">${progress.done}/${progress.total}</span></button>`, talk: 0 });
+        body.className = body.className.replace('p-4', 'px-4 py-3');
+        moveRing(null);
+
+        return;
+    }
+
+    body.className = body.className.replace('px-4 py-3', 'p-4');
+
+    if (state.listing) {
+        draw({ id: `list-${progress.done}`, html: `${header(progress, 'Checklist')}<div class="max-h-72 overflow-y-auto pr-1">${checklist()}</div><button type="button" data-back class="mt-3 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Terug naar de taak</button><button type="button" data-reset class="ml-2 mt-3 rounded-full px-2 py-1.5 text-xs text-slate-400 hover:text-rose-600">Opnieuw beginnen</button>`, talk: 0 });
+        moveRing(null);
+
+        return;
+    }
+
+    if (state.celebrating) {
+        draw({ id: `done-${state.celebrating}`, html: `${header(progress, 'Gelukt!')}<div class="flex items-center gap-3"><span class="grid size-10 place-items-center rounded-full bg-emerald-100 text-emerald-600"><svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><p class="text-sm font-semibold">${escape(state.celebrating)}</p></div>`, talk: 1200 });
+        moveRing(null);
+
+        return;
+    }
+
+    const task = currentTask();
+
+    if (!task) {
+        const everything = tasks().length > 0 && tasks().every((item) => isDone(item) || state.skipped.includes(item.key));
+
+        draw({ id: 'finished', html: `${header(progress, 'Klaar')}<h2 class="text-base font-semibold tracking-tight">${everything ? 'Je hebt alles gedaan!' : 'Er is niets te doen'}</h2><p class="mt-1 text-sm text-slate-600">${everything ? 'Je hebt een heel bedrijf opgebouwd: klanten, medewerkers, een project, uren, facturen, verlof en verzuim. Nu kun je het echt gebruiken.' : 'Jouw rol heeft geen taken in deze tutorial.'}</p><button type="button" data-stop class="mt-3 rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Sluiten</button>`, talk: 1500 });
+        moveRing(null);
+
+        return;
+    }
+
+    const found = activeHint(task);
+    const index = tasks().indexOf(task) + 1;
+    const hintText = found ? (typeof found.hint.text === 'function' ? found.hint.text(found.target) : found.hint.text) : null;
+    const optional = found?.hint.optional;
+
+    draw({
+        id: `${task.key}-${found ? task.hints.indexOf(found.hint) : 'go'}-${hintText}`,
+        html: `${header(progress, `${task.chapter} · taak ${index} van ${progress.total}`)}
+            <h2 class="text-base font-semibold tracking-tight">${escape(task.title)}</h2>
+            <p class="mt-0.5 text-xs leading-relaxed text-slate-500">${escape(task.goal)}</p>
+            <div class="mt-3 rounded-xl bg-brand-50 px-3 py-2.5 text-sm leading-relaxed text-brand-800 ring-1 ring-inset ring-brand-100">${found ? escape(hintText) : 'Open de juiste pagina. Ik breng je erheen.'}</div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+                <button type="button" data-skip class="rounded-full px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-700">Overslaan</button>
+                ${found ? (optional ? '<span class="text-[11px] text-slate-400">Mag leeg</span>' : '') : '<button type="button" data-go class="rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Ga ernaartoe</button>'}
+            </div>`,
+        talk: 1100,
+    });
+
+    moveRing(found?.target ?? null);
+};
+
+let lastTarget = null;
+
+const moveRing = (target) => {
+    if (!ring) {
+        return;
+    }
+
+    if (!target) {
+        ring.style.opacity = '0';
+        lastTarget = null;
+
+        return;
+    }
+
+    if (target !== lastTarget) {
+        lastTarget = target;
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    const rect = target.getBoundingClientRect();
+
+    ring.style.left = `${rect.left - 6}px`;
+    ring.style.top = `${rect.top - 6}px`;
+    ring.style.width = `${rect.width + 12}px`;
+    ring.style.height = `${rect.height + 12}px`;
+    ring.style.opacity = '1';
+};
+
+const fetchProgress = async () => {
+    try {
+        const response = await fetch(data.dataset.url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+};
+
+const poll = async () => {
+    if (!state.active || document.hidden) {
+        return;
+    }
+
+    const result = await fetchProgress();
+
+    if (!result) {
+        return;
+    }
+
+    state.available = result.available;
+    state.counts = result.counts;
+
+    const before = currentTask();
+    const newly = tasks().filter((task) => !isDone(task) && taskDone(task));
+
+    if (newly.length === 0) {
+        return;
+    }
+
+    newly.forEach((task) => state.done.push(task.key));
+    writeState();
+
+    const finishedChapter = before && !tasks().some((task) => task.chapter === before.chapter && !isDone(task) && !state.skipped.includes(task.key));
+    const all = !currentTask();
+
+    state.celebrating = newly[0].title;
+    state.shown = null;
+    window.dispatchEvent(new Event('wolf:happy'));
+    render();
+
+    if (finishedChapter || all) {
+        setTimeout(celebrate, 400);
+    }
+
+    setTimeout(() => {
+        state.celebrating = false;
+        state.shown = null;
+        render();
+    }, all ? 2600 : 2000);
+};
+
+const onCardClick = async (event) => {
+    const target = event.target;
+
+    if (target.closest('[data-stop]')) {
+        stop();
+    } else if (target.closest('[data-collapse]')) {
+        state.collapsed = true;
+        writeState();
+        state.shown = null;
+        render();
+    } else if (target.closest('[data-expand]')) {
+        state.collapsed = false;
+        writeState();
+        state.shown = null;
+        render();
+    } else if (target.closest('[data-list]')) {
+        state.listing = true;
+        state.shown = null;
+        render();
+    } else if (target.closest('[data-back]')) {
+        state.listing = false;
+        state.shown = null;
+        render();
+    } else if (target.closest('[data-reset]')) {
+        await reset();
+    } else if (target.closest('[data-skip]')) {
+        const task = currentTask();
+
+        if (task) {
+            state.skipped.push(task.key);
+            writeState();
+            state.shown = null;
+            render();
+        }
+    } else if (target.closest('[data-go]')) {
+        const task = currentTask();
+        const url = task ? await destination(task.go) : null;
+
+        if (url) {
+            location.href = url;
+        } else if (task) {
+            state.shown = null;
+            card.firstElementChild.querySelector('.bg-brand-50').textContent = task.needs ?? 'Dit kan nog niet. Doe eerst de vorige taken.';
+        }
+    }
+};
+
+const startLoops = () => {
+    clearInterval(loop);
+    clearInterval(polling);
+    loop = setInterval(render, 350);
+    polling = setInterval(poll, 3000);
+    ['input', 'change', 'click'].forEach((name) => document.addEventListener(name, () => setTimeout(render, 30), true));
+    window.addEventListener('resize', () => {
+        dockWolf();
+        render();
+    });
+    window.addEventListener('scroll', () => lastTarget && moveRing(lastTarget), true);
+};
+
+async function reset() {
+    localStorage.removeItem(KEY);
+    state.done = [];
+    state.skipped = [];
+    state.baseline = {};
+    state.listing = false;
+    state.celebrating = false;
+    stop(true);
+    await begin(true);
+}
+
+function stop(keepState = false) {
+    state.active = false;
+    clearInterval(loop);
+    clearInterval(polling);
+    card?.remove();
+    ring?.remove();
+    card = ring = null;
+    state.shown = null;
+    lastTarget = null;
+
+    if (!keepState) {
+        writeState();
+    }
+
+    window.wolfControl?.release();
+}
+
+const begin = async (fresh = false) => {
+    if (state.active) {
+        return;
+    }
+
+    const result = await fetchProgress();
+
+    if (!result) {
+        return;
+    }
+
+    const saved = fresh ? null : readState();
+
+    state.available = result.available;
+    state.counts = result.counts;
+    state.baseline = saved?.baseline ?? { ...result.counts };
+    state.done = saved?.done ?? [];
+    state.skipped = saved?.skipped ?? [];
+    state.collapsed = saved?.collapsed ?? false;
+    state.active = true;
+    state.shown = null;
+    localStorage.setItem(OFFERED, '1');
+    writeState();
+    build();
+    dockWolf(true);
+    startLoops();
+    render();
+    setTimeout(poll, 600);
+};
+
+/* A friendly first-time offer, once per browser. */
+const offer = () => {
+    if (localStorage.getItem(OFFERED) || readState() || window.innerWidth < 720) {
+        return;
+    }
+
+    setTimeout(() => {
+        if (state.active) {
+            return;
+        }
+
+        const invitation = el(`
+            <div class="fixed bottom-24 right-6 z-[55] w-72 translate-y-2 rounded-2xl bg-white p-4 opacity-0 shadow-2xl ring-1 ring-slate-200 transition duration-500">
+                <p class="text-sm font-semibold">Hoi, ik ben Wolfje!</p>
+                <p class="mt-1 text-sm text-slate-600">Zal ik je helpen alles op te zetten? We maken samen een klant, een project, uren en een factuur. Jij doet het, ik wijs de weg.</p>
+                <div class="mt-3 flex justify-end gap-2">
+                    <button type="button" data-later class="rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Later</button>
+                    <button type="button" data-yes class="rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Ja, graag</button>
+                </div>
+            </div>`);
+
+        document.body.append(invitation);
+        requestAnimationFrame(() => invitation.classList.remove('translate-y-2', 'opacity-0'));
+        window.dispatchEvent(new Event('wolf:happy'));
+
+        const close = () => {
+            localStorage.setItem(OFFERED, '1');
+            invitation.classList.add('translate-y-2', 'opacity-0');
+            setTimeout(() => invitation.remove(), 500);
+        };
+
+        invitation.querySelector('[data-later]').addEventListener('click', close);
+        invitation.querySelector('[data-yes]').addEventListener('click', () => {
+            close();
+            begin();
+        });
+    }, 3500);
+};
+
+window.addEventListener('tutorial:start', () => begin());
+window.tutorialDebug = { TASKS, findTarget, path, poll, state };
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-tutorial-start]')) {
+        event.preventDefault();
+        begin();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (!data) {
+        return;
+    }
+
+    if (readState()) {
+        begin();
+    } else {
+        offer();
+    }
+});

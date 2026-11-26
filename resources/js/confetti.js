@@ -2,6 +2,8 @@
 const COLORS = ['#3ab5bd', '#2a98a0', '#aee4e8', '#f59e0b', '#f43f5e', '#8b5cf6', '#10b981'];
 
 export function celebrate() {
+    window.dispatchEvent(new Event('wolf:howl'));
+
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return;
     }

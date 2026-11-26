@@ -35,6 +35,7 @@ use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TimeEntryController;
+use App\Http\Controllers\TutorialController;
 use App\Http\Controllers\UserGroupController;
 use App\Http\Controllers\WorkScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('search', SearchController::class)->name('search');
+    Route::get('tutorial/progress', TutorialController::class)->name('tutorial.progress');
     Route::redirect('/', '/organizations');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
