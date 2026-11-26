@@ -8,7 +8,7 @@
     $btn = 'rounded-full px-4 py-2 text-sm font-semibold';
     $isSent = $invoice->status === \App\Enums\InvoiceStatus::Sent;
 @endphp
-<div class="flex flex-col gap-4 p-4 sm:p-5">
+<div class="flex flex-col gap-4 p-4 sm:p-5 lg:h-full lg:overflow-y-auto">
     <div>
         <a href="{{ route('invoices.index', ['tab' => $invoice->isDraft() ? 'drafts' : 'outstanding']) }}" class="text-sm text-slate-500 hover:text-slate-800">← Facturen</a>
         <h1 class="text-2xl font-semibold tracking-tight">{{ $invoice->label() }}. {{ $invoice->organization->name }}

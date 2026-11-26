@@ -3,7 +3,7 @@
 @section('content')
 @php($money = fn ($value) => \Illuminate\Support\Number::currency($value, 'EUR', 'nl'))
 @php($lineTotal = fn (array $item) => round($item['quantity'] * $item['unit_price'] * (1 - $item['discount'] / 100), 2))
-<div class="flex flex-col gap-4 p-4 sm:p-5">
+<div class="flex flex-col gap-4 p-4 sm:p-5 lg:h-full lg:overflow-y-auto">
     <div><a href="{{ route('invoices.index', ['tab' => 'ready']) }}" class="text-sm text-slate-500 hover:text-slate-800">← Te factureren</a><h1 class="text-2xl font-semibold tracking-tight">{{ $project->name }} <span class="text-base font-normal text-slate-500">{{ $project->organization?->name }}</span></h1></div>
     @if ($errors->any())<div class="rounded-lg bg-rose-50 px-4 py-2 text-sm text-rose-700">{{ $errors->first() }}</div>@endif
     <form method="POST" action="{{ route('invoices.from-proposal', $project) }}" id="proposal" class="space-y-6">
