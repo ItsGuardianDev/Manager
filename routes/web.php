@@ -32,6 +32,7 @@ use App\Http\Controllers\ProjectImportExportController;
 use App\Http\Controllers\ProjectLookupController;
 use App\Http\Controllers\ProjectServiceController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TimeEntryController;
 use App\Http\Controllers\UserGroupController;
@@ -46,6 +47,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('search', SearchController::class)->name('search');
     Route::redirect('/', '/organizations');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 

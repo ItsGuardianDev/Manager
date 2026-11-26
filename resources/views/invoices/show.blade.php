@@ -21,10 +21,10 @@
     <div class="grid gap-4 rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-slate-200 sm:grid-cols-6">
         <div><div class="text-xs text-slate-500">Vervaldatum</div><div class="font-semibold {{ $invoice->isOverdue() ? 'text-rose-600' : '' }}">{{ $invoice->due_date->format('d-m-Y') }}</div><div class="text-xs text-slate-500">@if ($isSent){{ $invoice->daysOverdue() > 0 ? $invoice->daysOverdue().' dagen verlopen' : 'Over '.abs($invoice->daysOverdue()).' dagen' }}@endif</div></div>
         <div><div class="text-xs text-slate-500">Volgende actie</div>@if ($action = $invoice->nextAction())<div class="font-semibold">{{ $action['label'] }}</div><div class="text-xs text-slate-500">{{ $action['days'] > 0 ? 'Over '.$action['days'].' dagen' : ($action['days'] === 0 ? 'Vandaag' : abs($action['days']).' dagen geleden') }}</div>@else<div class="font-semibold">—</div>@endif</div>
-        <div><div class="text-xs text-slate-500">Totaal excl. btw</div><div class="font-semibold">{{ $money($invoice->subtotal()) }}</div></div>
-        <div><div class="text-xs text-slate-500">Totaal incl. btw</div><div class="font-semibold">{{ $money($invoice->total()) }}</div></div>
-        <div><div class="text-xs text-slate-500">Betaald</div><div class="font-semibold">{{ $money($invoice->paidTotal()) }}</div></div>
-        <div><div class="text-xs text-slate-500">Openstaand</div><div class="font-semibold">{{ $money($invoice->outstanding()) }}</div></div>
+        <div><div class="text-xs text-slate-500">Totaal excl. btw</div><div class="font-semibold" data-countup="{{ $invoice->subtotal() }}">{{ $money($invoice->subtotal()) }}</div></div>
+        <div><div class="text-xs text-slate-500">Totaal incl. btw</div><div class="font-semibold" data-countup="{{ $invoice->total() }}">{{ $money($invoice->total()) }}</div></div>
+        <div><div class="text-xs text-slate-500">Betaald</div><div class="font-semibold" data-countup="{{ $invoice->paidTotal() }}">{{ $money($invoice->paidTotal()) }}</div></div>
+        <div><div class="text-xs text-slate-500">Openstaand</div><div class="font-semibold" data-countup="{{ $invoice->outstanding() }}">{{ $money($invoice->outstanding()) }}</div></div>
     </div>
 
     <nav class="flex gap-1 text-sm">
@@ -42,7 +42,7 @@
                     <label class="text-sm"><input type="radio" name="method" value="email"> Verzenden per e-mail</label>
                     <button class="{{ $btn }} bg-emerald-600 text-white hover:bg-emerald-700">Verstuur factuur</button>
                 </form>
-                <form method="POST" action="{{ route('invoices.destroy', $invoice) }}" onsubmit="return confirm('Conceptfactuur verwijderen?')">@csrf @method('DELETE')<button class="{{ $btn }} bg-rose-600 text-white hover:bg-rose-700">Verwijder factuur</button></form>
+                <form method="POST" action="{{ route('invoices.destroy', $invoice) }}" data-confirm="Conceptfactuur verwijderen?">@csrf @method('DELETE')<button class="{{ $btn }} bg-rose-600 text-white hover:bg-rose-700">Verwijder factuur</button></form>
             @endif
             @if ($manage && ! $invoice->isDraft())
                 @if ($isSent)
@@ -50,7 +50,7 @@
                     <form method="POST" action="{{ route('invoices.reminders', $invoice) }}">@csrf @method('PATCH')<button class="{{ $btn }} bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">{{ $invoice->reminder_paused ? 'Herinneringen hervatten' : 'Herinnering pauzeren' }}</button></form>
                 @endif
                 @unless ($invoice->isCredit())
-                    <form method="POST" action="{{ route('invoices.credit', $invoice) }}" onsubmit="return confirm('Creditfactuur aanmaken voor alle regels?')">@csrf<button class="{{ $btn }} bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Creditfactuur maken</button></form>
+                    <form method="POST" action="{{ route('invoices.credit', $invoice) }}" data-confirm="Creditfactuur aanmaken voor alle regels?">@csrf<button class="{{ $btn }} bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Creditfactuur maken</button></form>
                 @endunless
             @endif
         </div>

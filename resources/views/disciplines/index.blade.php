@@ -16,7 +16,7 @@
                     <span class="text-xs text-slate-500">{{ $discipline->employees_count }} medewerkers</span>
                     <button class="text-sm font-medium text-brand-700 hover:underline">Opslaan</button>
                 </form>
-                <form method="POST" action="{{ route('disciplines.destroy', $discipline) }}" onsubmit="return confirm('Deze discipline verwijderen?')">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
+                <form method="POST" action="{{ route('disciplines.destroy', $discipline) }}" data-confirm="Deze discipline verwijderen?">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
             </li>
         @empty
             <li class="px-5 py-8 text-center text-sm text-slate-500">Nog geen disciplines.</li>

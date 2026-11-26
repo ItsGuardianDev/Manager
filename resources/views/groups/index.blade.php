@@ -20,7 +20,7 @@
                     <div class="flex items-center gap-4"><button class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Opslaan</button></div>
                 </form>
                 @if ($group->users_count === 0)
-                    <form method="POST" action="{{ route('user-groups.destroy', $group) }}" onsubmit="return confirm('Deze groep verwijderen?')" class="mt-2">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Groep verwijderen</button></form>
+                    <form method="POST" action="{{ route('user-groups.destroy', $group) }}" data-confirm="Deze groep verwijderen?" class="mt-2">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Groep verwijderen</button></form>
                 @endif
             </x-card>
         @endforeach

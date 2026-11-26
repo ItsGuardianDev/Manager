@@ -90,7 +90,7 @@
 <div class="flex shrink-0 flex-wrap items-center gap-4 px-4 pb-4 text-sm sm:px-5">
     <span class="text-slate-500">Gebruikt in {{ $service->project_services_count }} {{ $service->project_services_count === 1 ? 'projectdienst' : 'projectdiensten' }}. Wijzigingen hier gelden alleen voor nieuwe projectdiensten; bestaande blijven zoals ze zijn.</span>
     <form method="POST" action="{{ route('services.toggle-blocked', $service) }}">@csrf @method('PATCH')<button class="font-medium text-brand-700 hover:underline">{{ $service->is_blocked ? 'Dienst deblokkeren' : 'Dienst blokkeren' }}</button></form>
-    <form method="POST" action="{{ route('services.destroy', $service) }}" onsubmit="return confirm('Deze dienst verwijderen?')">@csrf @method('DELETE')<button class="text-rose-600 hover:underline">Verwijderen</button></form>
+    <form method="POST" action="{{ route('services.destroy', $service) }}" data-confirm="Deze dienst verwijderen?">@csrf @method('DELETE')<button class="text-rose-600 hover:underline">Verwijderen</button></form>
 </div>
 @endif
 @endsection

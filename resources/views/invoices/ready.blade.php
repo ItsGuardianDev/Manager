@@ -11,7 +11,7 @@
     </div>
 </div>
 <div class="flex shrink-0 gap-8 text-sm">
-    <div><span class="text-xs text-slate-500">Totaal te factureren</span><div class="text-lg font-semibold">{{ $money(collect($rows)->sum('ready')) }}</div></div>
+    <div><span class="text-xs text-slate-500">Totaal te factureren</span><div class="text-lg font-semibold" data-countup="{{ collect($rows)->sum('ready') }}">{{ $money(collect($rows)->sum('ready')) }}</div></div>
     <div><span class="text-xs text-slate-500">Totaal niet gereed</span><div class="text-lg font-semibold">{{ $money(collect($rows)->sum('notReady')) }}</div></div>
 </div>
 <div class="flex min-h-[20rem] flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 lg:min-h-0 lg:flex-1">

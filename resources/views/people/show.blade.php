@@ -25,7 +25,7 @@
             <a href="{{ route('employees.show', $person->employee) }}" class="rounded-lg px-3.5 py-2 font-medium ring-1 ring-inset ring-slate-300 hover:bg-white">Medewerkerprofiel</a>
         @endif
         <a href="{{ route('people.edit', $person) }}" class="rounded-lg bg-brand-700 px-3.5 py-2 font-semibold text-white hover:bg-brand-800">Persoonsgegevens</a>
-        <form method="POST" action="{{ route('people.toggle-active', $person) }}" @if ($person->is_active) onsubmit="return confirm('Deze persoon deactiveren?')" @endif>
+        <form method="POST" action="{{ route('people.toggle-active', $person) }}" @if ($person->is_active) data-confirm="Deze persoon deactiveren?" @endif>
             @csrf @method('PATCH')
             <button class="rounded-lg px-3.5 py-2 font-medium ring-1 ring-inset {{ $person->is_active ? 'text-rose-700 ring-rose-300 hover:bg-rose-50' : 'text-emerald-700 ring-emerald-300 hover:bg-emerald-50' }}">{{ $person->is_active ? 'Deactiveren' : 'Activeren' }}</button>
         </form>
@@ -86,7 +86,7 @@
                                 @if ($organization->pivot->is_primary)<span class="ml-1 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">Primair</span>@endif
                                 <span class="ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $organization->type->badgeClasses() }}">{{ $organization->type->label() }}</span>
                             </div>
-                            <form method="POST" action="{{ route('links.destroy', [$organization, $person]) }}" onsubmit="return confirm('Dit bedrijf ontkoppelen?')">
+                            <form method="POST" action="{{ route('links.destroy', [$organization, $person]) }}" data-confirm="Dit bedrijf ontkoppelen?">
                                 @csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Ontkoppelen</button>
                             </form>
                         </div>

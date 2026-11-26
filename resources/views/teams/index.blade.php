@@ -16,7 +16,7 @@
                     <span class="text-xs text-slate-500">{{ $team->employees_count }} medewerkers</span>
                     <button class="text-sm font-medium text-brand-700 hover:underline">Opslaan</button>
                 </form>
-                <form method="POST" action="{{ route('teams.destroy', $team) }}" onsubmit="return confirm('Dit team verwijderen? Medewerkers blijven bestaan zonder team.')">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
+                <form method="POST" action="{{ route('teams.destroy', $team) }}" data-confirm="Dit team verwijderen? Medewerkers blijven bestaan zonder team.">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
             </li>
         @empty
             <li class="px-5 py-8 text-center text-sm text-slate-500">Nog geen teams.</li>

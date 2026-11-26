@@ -1,3 +1,10 @@
+import "./confirm";
+import "./palette";
+import "./progress";
+import "./confetti";
+import "./countup";
+
+
 document.addEventListener('change', (event) => {
     const form = event.target.closest('form[data-autosubmit]');
 
@@ -7,6 +14,14 @@ document.addEventListener('change', (event) => {
 });
 
 document.addEventListener('click', (event) => {
+    const dismiss = event.target.closest('[data-toggle-remove]');
+
+    if (dismiss) {
+        const target = document.getElementById(dismiss.dataset.toggleRemove);
+        target?.classList.add('is-leaving');
+        setTimeout(() => target?.remove(), 250);
+    }
+
     const toggle = event.target.closest('[data-toggle]');
 
     if (toggle) {
@@ -44,7 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const toast = document.getElementById('toast');
     if (toast) {
-        setTimeout(() => toast.remove(), 4000);
+        setTimeout(() => toast.classList.add('is-leaving'), 4700);
+        setTimeout(() => toast.remove(), 5000);
     }
 });
 
@@ -553,3 +569,47 @@ document.addEventListener('input', (event) => {
         window.addEventListener('pointerup', up);
     }
 })();
+
+/* Instant-feeling navigation: warm the next page while the pointer is still on its way to the link. */
+const prefetched = new Set();
+const skipPrefetch = /export|template|print|format=|logout|notifications|download|\/(create|edit)$/;
+
+document.addEventListener('pointerover', (event) => {
+    const link = event.target.closest?.('a[href]');
+
+    if (!link || link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-no-prefetch')) {
+        return;
+    }
+
+    const url = new URL(link.href, location.href);
+    const key = url.pathname + url.search;
+
+    if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search) || prefetched.has(key) || skipPrefetch.test(key)) {
+        return;
+    }
+
+    const timer = setTimeout(() => {
+        prefetched.add(key);
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch';
+        hint.href = url.href;
+        hint.as = 'document';
+        document.head.append(hint);
+    }, 80);
+
+    link.addEventListener('pointerout', () => clearTimeout(timer), { once: true });
+}, { passive: true });
+
+/* Show that a submitted button is busy, and stop double submits. */
+document.addEventListener('submit', (event) => {
+    const button = event.submitter;
+
+    if (event.defaultPrevented || !button || button.form?.hasAttribute('data-autosubmit')) {
+        return;
+    }
+
+    setTimeout(() => button.classList.add('is-busy'), 0);
+    setTimeout(() => button.classList.remove('is-busy'), 8000);
+});
+
+window.addEventListener('pageshow', () => document.querySelectorAll('.is-busy').forEach((button) => button.classList.remove('is-busy')));

@@ -12,7 +12,7 @@
                 <p class="whitespace-pre-line text-sm">{{ $note->body }}</p>
                 <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
                     <span>{{ $note->author?->name ?? 'Onbekend' }} · {{ $note->created_at->translatedFormat('d M Y H:i') }}</span>
-                    <form method="POST" action="{{ route('notes.destroy', $note) }}" onsubmit="return confirm('Deze notitie verwijderen?')">
+                    <form method="POST" action="{{ route('notes.destroy', $note) }}" data-confirm="Deze notitie verwijderen?">
                         @csrf @method('DELETE')
                         <button class="text-rose-600 hover:underline">Verwijderen</button>
                     </form>

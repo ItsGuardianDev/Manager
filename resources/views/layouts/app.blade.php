@@ -25,6 +25,28 @@
         'Projecten' => [['projects.index', 'projects.*,purchases.*,project-settings.*', 'Projecten', 'folder', $user->can('projects.view')], ['services.index', 'services.*', 'Diensten', 'tag', $user->can('projects.view')], ['hours.index', 'hours.*', 'Uren', 'clock', $user->can('hours.register') || $user->can('hours.approve') || $user->can('hours.manage')], ['invoices.index', 'invoices.*', 'Facturen', 'wallet', $user->can('invoices.view')]],
         'Organisatie' => [[null, 'employees.*,leave-requests.*,absences.*,collective-leave.*,reports.*,teams.*,disciplines.*,user-groups.*', 'Medewerkers', 'badge', (bool) $hrUrl]],
     ];
+    $paletteItems = [];
+
+    foreach ($sections as $sectionTitle => $sectionItems) {
+        foreach ($sectionItems as [$paletteRoute, , $paletteLabel, , $paletteVisible]) {
+            if ($paletteVisible) {
+                $paletteItems[] = ['group' => 'Ga naar', 'title' => $paletteLabel, 'subtitle' => $sectionTitle, 'url' => $paletteRoute ? route($paletteRoute) : $hrUrl];
+            }
+        }
+    }
+
+    $paletteItems[] = ['group' => 'Acties', 'title' => 'Nieuw bedrijf', 'subtitle' => 'Relaties', 'url' => route('organizations.create')];
+    $paletteItems[] = ['group' => 'Acties', 'title' => 'Nieuwe persoon', 'subtitle' => 'Relaties', 'url' => route('people.create')];
+
+    if ($user->can('invoices.manage')) {
+        $paletteItems[] = ['group' => 'Acties', 'title' => 'Nieuwe factuur', 'subtitle' => 'Facturen', 'url' => route('invoices.create')];
+    }
+
+    if ($user->can('hours.register') || $user->can('hours.manage')) {
+        $paletteItems[] = ['group' => 'Acties', 'title' => 'Uren schrijven', 'subtitle' => 'Weekstaat', 'url' => route('hours.week')];
+    }
+
+    $paletteItems[] = ['group' => 'Ga naar', 'title' => 'Meldingen', 'subtitle' => 'Persoonlijk', 'url' => route('notifications.index')];
 @endphp
 <div class="flex h-14 shrink-0 items-center justify-between bg-ink px-4 text-white lg:hidden">
     <a href="{{ route('organizations.index') }}" class="flex items-center gap-3"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
@@ -32,6 +54,13 @@
 </div>
 <aside id="sidebar" class="hidden w-full shrink-0 flex-col bg-ink text-white lg:flex lg:w-56">
     <a href="{{ route('organizations.index') }}" class="hidden h-14 items-center gap-3 px-5 lg:flex"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
+    <div class="px-3 pb-2">
+        <button type="button" data-palette-open class="flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-left text-sm text-slate-300 hover:bg-white/15" aria-label="Zoeken en snel navigeren">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="flex-1">Zoeken…</span>
+            <kbd class="rounded bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-slate-400" data-palette-key>Ctrl K</kbd>
+        </button>
+    </div>
     <nav class="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-3 text-sm font-medium">
         @foreach ($sections as $title => $items)
             @if (collect($items)->contains(fn ($item) => $item[4]))
@@ -68,8 +97,14 @@
 
 <main class="min-h-0 min-w-0 flex-1 lg:overflow-hidden">@yield('content')</main>
 
+<script type="application/json" id="palette-data" data-search-url="{{ route('search') }}">@json($paletteItems)</script>
+@if (session('celebrate'))<div data-confetti hidden></div>@endif
 @if (session('status'))
-    <div id="toast" class="fixed bottom-5 right-5 z-50 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="status">{{ session('status') }}</div>
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex max-w-sm animate-[toast-in_.25s_ease-out] items-start gap-3 rounded-2xl bg-white py-3 pl-3 pr-2 text-sm shadow-xl ring-1 ring-slate-200" role="status">
+        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+        <p class="min-w-0 flex-1 pt-1.5 text-slate-800">{{ session('status') }}</p>
+        <button type="button" data-toggle-remove="toast" class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Sluiten"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
 @endif
 </body>
 </html>

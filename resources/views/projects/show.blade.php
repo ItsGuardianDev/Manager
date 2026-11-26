@@ -165,7 +165,7 @@
                             <a href="{{ route('projects.services.edit', [$project, $service]) }}" class="font-medium text-brand-700 hover:underline">Bewerken</a>
                             <form method="POST" action="{{ route('projects.services.toggle-active', [$project, $service]) }}">@csrf @method('PATCH')<button class="text-slate-600 hover:underline">{{ $service->is_active ? 'Deactiveren' : 'Activeren' }}</button></form>
                             <span class="flex gap-1"><form method="POST" action="{{ route('projects.services.move', [$project, $service]) }}">@csrf @method('PATCH')<input type="hidden" name="direction" value="up"><button class="rounded px-1.5 ring-1 ring-slate-300 hover:bg-slate-50" title="Omhoog" aria-label="Omhoog">↑</button></form><form method="POST" action="{{ route('projects.services.move', [$project, $service]) }}">@csrf @method('PATCH')<input type="hidden" name="direction" value="down"><button class="rounded px-1.5 ring-1 ring-slate-300 hover:bg-slate-50" title="Omlaag" aria-label="Omlaag">↓</button></form></span>
-                            <form method="POST" action="{{ route('projects.services.destroy', [$project, $service]) }}" onsubmit="return confirm('Deze dienst verwijderen?')">@csrf @method('DELETE')<button class="text-rose-600 hover:underline">Verwijderen</button></form>
+                            <form method="POST" action="{{ route('projects.services.destroy', [$project, $service]) }}" data-confirm="Deze dienst verwijderen?">@csrf @method('DELETE')<button class="text-rose-600 hover:underline">Verwijderen</button></form>
                         </div>
                         @endif
                     </div>
@@ -213,7 +213,7 @@
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($project->timeEntries as $entry)
                     <tr><td class="whitespace-nowrap px-4 py-2">{{ $entry->date->format('d-m-Y') }}<span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium {{ $entry->status->badge() }}">{{ $entry->status->label() }}</span></td><td class="px-4 py-2">{{ $entry->employee->full_name }}@if ($entry->note)<div class="text-xs text-slate-500">{{ $entry->note }}</div>@endif</td><td class="px-4 py-2">{{ $entry->service?->name ?? '—' }}</td><td class="px-4 py-2">{{ $entry->hourType?->name ?? '—' }}</td><td class="px-4 py-2 text-right">{{ $num($entry->hours) }}</td><td class="px-4 py-2 text-right">{{ $money($entry->amount()) }}</td>
-                        <td class="px-4 py-2 text-right">@if ($entry->canBeEditedBy(auth()->user()) && ! $entry->isLocked())<form method="POST" action="{{ route('projects.hours.destroy', [$project, $entry]) }}" onsubmit="return confirm('Deze registratie verwijderen?')">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td></tr>
+                        <td class="px-4 py-2 text-right">@if ($entry->canBeEditedBy(auth()->user()) && ! $entry->isLocked())<form method="POST" action="{{ route('projects.hours.destroy', [$project, $entry]) }}" data-confirm="Deze registratie verwijderen?">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td></tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Nog geen uren geregistreerd.</td></tr>
                 @endforelse
@@ -243,7 +243,7 @@
                 <tbody class="divide-y divide-slate-100">
                 @forelse ($project->purchases as $purchase)
                     <tr class="align-top"><td class="whitespace-nowrap px-4 py-2">{{ $purchase->date->format('d-m-Y') }}</td><td class="px-4 py-2">{{ $purchase->description }}<div class="text-xs text-slate-500">{{ $purchase->supplier?->name }} @foreach ($purchase->lines as $line)· {{ $line->service?->name ?? 'Geen dienst' }}{{ $line->costType ? ' / '.$line->costType->name : '' }} @endforeach</div></td><td class="px-4 py-2">{{ $purchase->status->label() }}</td><td class="px-4 py-2 text-right">{{ $money($purchase->total()) }}</td>
-                        <td class="px-4 py-2 text-right">@if ($canEdit)<form method="POST" action="{{ route('purchases.destroy', $purchase) }}" onsubmit="return confirm('Deze boeking verwijderen?')">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td></tr>
+                        <td class="px-4 py-2 text-right">@if ($canEdit)<form method="POST" action="{{ route('purchases.destroy', $purchase) }}" data-confirm="Deze boeking verwijderen?">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td></tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Nog geen inkoopboekingen.</td></tr>
                 @endforelse

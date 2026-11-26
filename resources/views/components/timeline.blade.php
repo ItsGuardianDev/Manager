@@ -42,7 +42,7 @@
                         <a href="{{ route('notes.attachment', $note) }}" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"><span aria-hidden="true">📎</span> {{ $note->attachment_name }}</a>
                     @endif
                     @if ($canDelete && $type !== \App\Enums\NoteType::Event)
-                        <form method="POST" action="{{ route('notes.destroy', $note) }}" onsubmit="return confirm('Dit bericht verwijderen?')" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
+                        <form method="POST" action="{{ route('notes.destroy', $note) }}" data-confirm="Dit bericht verwijderen?" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
                     @endif
                 </div>
             </li>

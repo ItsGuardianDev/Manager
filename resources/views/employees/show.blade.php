@@ -51,7 +51,7 @@
         @if ($employee->is_employed)
             <button type="button" data-toggle="offboard" class="rounded-lg px-3.5 py-2 font-medium text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-50">Uit dienst melden</button>
         @else
-            <form method="POST" action="{{ route('employees.reactivate', $employee) }}" onsubmit="return confirm('Deze medewerker weer in dienst melden?')">@csrf @method('PATCH')
+            <form method="POST" action="{{ route('employees.reactivate', $employee) }}" data-confirm="Deze medewerker weer in dienst melden?">@csrf @method('PATCH')
                 <button class="rounded-lg px-3.5 py-2 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-300 hover:bg-emerald-50">Weer in dienst melden</button>
             </form>
         @endif
@@ -156,7 +156,7 @@
                         @can('manageContracts', $employee)
                         <td class="px-4 py-2.5">{{ $contract->gross_monthly_salary ? '€ '.number_format($contract->gross_monthly_salary, 2, ',', '.') : '—' }}</td>
                         <td class="whitespace-nowrap px-4 py-2.5 text-right">
-                            <form method="POST" action="{{ route('employees.contracts.destroy', [$employee, $contract]) }}" onsubmit="return confirm('Dit contract verwijderen?')">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
+                            <form method="POST" action="{{ route('employees.contracts.destroy', [$employee, $contract]) }}" data-confirm="Dit contract verwijderen?">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
                         </td>
                         @endcan
                     </tr>
@@ -198,7 +198,7 @@
                             <div class="text-xs text-slate-500">{{ $schedule->alternating ? 'Even/oneven afwijkend · ' : '' }}@foreach ($schedule->pattern['odd'] ?? [] as $d => $day){{ substr($weekdays[$d], 0, 2) }} {{ $day['start'] }}–{{ $day['end'] }}{{ ! $loop->last ? ', ' : '' }}@endforeach</div></td>
                         <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ $schedule->cost_rate !== null ? '€ '.number_format($schedule->cost_rate, 2, ',', '.') : '—' }}</td>
                         <td class="whitespace-nowrap px-4 py-2.5 text-right">{{ $schedule->sales_rate !== null ? '€ '.number_format($schedule->sales_rate, 2, ',', '.') : '—' }}</td>
-                        <td class="px-4 py-2.5 text-right">@can('manageContracts', $employee)<form method="POST" action="{{ route('employees.schedules.destroy', [$employee, $schedule]) }}" onsubmit="return confirm('Dit rooster verwijderen?')">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endcan</td>
+                        <td class="px-4 py-2.5 text-right">@can('manageContracts', $employee)<form method="POST" action="{{ route('employees.schedules.destroy', [$employee, $schedule]) }}" data-confirm="Dit rooster verwijderen?">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endcan</td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nog geen rooster.</td></tr>
@@ -278,7 +278,7 @@
                             @if ($request->decision_note)<div class="mt-1 text-xs text-slate-500">{{ $request->decision_note }}</div>@endif</td>
                         <td class="px-4 py-2.5 text-right">
                             @if (in_array($request->status, [\App\Enums\LeaveStatus::Pending, \App\Enums\LeaveStatus::Approved], true) && ($me->can('requestLeave', $employee) || $me->can('manageLeave', $employee)))
-                                <form method="POST" action="{{ route('leave-requests.cancel', $request) }}" onsubmit="return confirm('Dit verlof intrekken?')">@csrf @method('PATCH')<button class="text-xs text-rose-600 hover:underline">Intrekken</button></form>
+                                <form method="POST" action="{{ route('leave-requests.cancel', $request) }}" data-confirm="Dit verlof intrekken?">@csrf @method('PATCH')<button class="text-xs text-rose-600 hover:underline">Intrekken</button></form>
                             @endif
                         </td>
                     </tr>
@@ -357,7 +357,7 @@
                                         <button class="whitespace-nowrap text-xs font-medium text-brand-700 hover:underline">Hersteld</button>
                                     </form>
                                 @endif
-                                <form method="POST" action="{{ route('absences.destroy', $absence) }}" onsubmit="return confirm('Deze melding verwijderen?')" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
+                                <form method="POST" action="{{ route('absences.destroy', $absence) }}" data-confirm="Deze melding verwijderen?" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>
                             @endcan
                         </td>
                     </tr>

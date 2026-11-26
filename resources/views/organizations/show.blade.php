@@ -18,7 +18,7 @@
     </div>
     <div class="flex gap-2 text-sm">
         <a href="{{ route('organizations.edit', $organization) }}" class="rounded-lg bg-brand-700 px-3.5 py-2 font-semibold text-white hover:bg-brand-800">Bedrijfsgegevens bewerken</a>
-        <form method="POST" action="{{ route('organizations.toggle-active', $organization) }}" @if ($organization->is_active) onsubmit="return confirm('Dit bedrijf deactiveren?')" @endif>
+        <form method="POST" action="{{ route('organizations.toggle-active', $organization) }}" @if ($organization->is_active) data-confirm="Dit bedrijf deactiveren?" @endif>
             @csrf @method('PATCH')
             <button class="rounded-lg px-3.5 py-2 font-medium ring-1 ring-inset {{ $organization->is_active ? 'text-rose-700 ring-rose-300 hover:bg-rose-50' : 'text-emerald-700 ring-emerald-300 hover:bg-emerald-50' }}">{{ $organization->is_active ? 'Deactiveren' : 'Activeren' }}</button>
         </form>
@@ -105,7 +105,7 @@
                                 @unless ($person->is_active)<span class="ml-1 text-xs text-slate-500">(inactief)</span>@endunless
                                 <p class="text-sm text-slate-500">{{ $person->email }}</p>
                             </div>
-                            <form method="POST" action="{{ route('links.destroy', [$organization, $person]) }}" onsubmit="return confirm('Deze persoon ontkoppelen?')">
+                            <form method="POST" action="{{ route('links.destroy', [$organization, $person]) }}" data-confirm="Deze persoon ontkoppelen?">
                                 @csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Ontkoppelen</button>
                             </form>
                         </div>

@@ -23,7 +23,7 @@
                 </tbody>
             </table>
             @can('invoices.manage')
-            @if ($ready->isNotEmpty())<div class="flex gap-2 border-t border-slate-100 px-5 py-3"><button class="rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Maak factuur</button><button formaction="{{ route('invoices.write-off', $project) }}" class="rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50" onclick="return confirm('Geselecteerde uren afboeken? Ze worden niet gefactureerd.')">Afboeken</button></div>@endif
+            @if ($ready->isNotEmpty())<div class="flex gap-2 border-t border-slate-100 px-5 py-3"><button class="rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Maak factuur</button><button formaction="{{ route('invoices.write-off', $project) }}" class="rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50" data-confirm="Geselecteerde uren afboeken? Ze worden niet gefactureerd.">Afboeken</button></div>@endif
             @endcan
         </section>
         <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">

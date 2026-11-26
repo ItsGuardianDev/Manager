@@ -40,7 +40,7 @@
                 <div><label class="{{ $label }}">Naar dienst</label><select name="project_service_id" required data-service-select class="w-full rounded-lg border-0 bg-white px-3 py-1.5 text-sm shadow-sm ring-1 ring-inset ring-slate-300">{!! $serviceOptions !!}</select></div>
                 <button class="rounded-full bg-white px-4 py-1.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Splitsen</button>
             </form>
-            <form method="POST" data-action-form="destroy" onsubmit="return confirm('Deze registratie verwijderen?')" class="flex flex-wrap items-end gap-2">@csrf @method('DELETE')
+            <form method="POST" data-action-form="destroy" data-confirm="Deze registratie verwijderen?" class="flex flex-wrap items-end gap-2">@csrf @method('DELETE')
                 <input data-locked-only name="correction_reason" placeholder="Reden van correctie" class="hidden flex-1 rounded-lg border-0 px-3 py-1.5 text-sm shadow-sm ring-1 ring-inset ring-slate-300">
                 <button class="text-sm font-medium text-rose-600 hover:underline">Registratie verwijderen</button>
             </form>

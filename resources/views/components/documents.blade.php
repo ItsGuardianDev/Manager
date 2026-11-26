@@ -16,7 +16,7 @@
                     <td class="px-4 py-2.5"><a href="{{ route('documents.show', $document) }}" class="font-medium text-brand-700 hover:underline">{{ $document->title }}</a><div class="text-xs text-slate-500">{{ $document->original_name }} · {{ number_format($document->size / 1024, 0, ',', '.') }} kB</div></td>
                     <td class="px-4 py-2.5">{{ $document->categoryLabel() ?? '—' }}</td>
                     <td class="px-4 py-2.5">{{ $document->uploader?->name ?? '—' }}</td>
-                    <td class="px-4 py-2.5 text-right">@if ($canManage)<form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Dit document verwijderen?')">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td>
+                    <td class="px-4 py-2.5 text-right">@if ($canManage)<form method="POST" action="{{ route('documents.destroy', $document) }}" data-confirm="Dit document verwijderen?">@csrf @method('DELETE')<button class="text-xs text-rose-600 hover:underline">Verwijderen</button></form>@endif</td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Klik op "Document toevoegen" om een document toe te voegen.</td></tr>

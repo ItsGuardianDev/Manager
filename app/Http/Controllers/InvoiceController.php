@@ -339,7 +339,11 @@ class InvoiceController extends Controller
         $invoice->load('lines', 'payments');
         $this->builder->registerPayment($invoice, (float) $data['amount'], Carbon::parse($data['paid_on']), $data['note'] ?? null);
 
-        return redirect()->route('invoices.show', $invoice)->with('status', 'Betaling geregistreerd.');
+        $celebrate = $invoice->refresh()->status === InvoiceStatus::Paid;
+
+        $redirect = redirect()->route('invoices.show', $invoice)->with('status', $celebrate ? 'Factuur volledig betaald. Mooi werk!' : 'Betaling geregistreerd.');
+
+        return $celebrate ? $redirect->with('celebrate', true) : $redirect;
     }
 
     public function remind(Invoice $invoice): RedirectResponse

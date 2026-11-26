@@ -21,7 +21,7 @@
                         @endif
                         <button class="text-sm font-medium text-brand-700 hover:underline">Opslaan</button>
                     </form>
-                    <form method="POST" action="{{ route('project-settings.destroy', [$section['key'], $item->id]) }}" onsubmit="return confirm('Verwijderen?')">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
+                    <form method="POST" action="{{ route('project-settings.destroy', [$section['key'], $item->id]) }}" data-confirm="Verwijderen?">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
                 </li>
             @endforeach
         </ul>

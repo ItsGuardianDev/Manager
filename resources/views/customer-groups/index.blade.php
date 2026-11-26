@@ -14,7 +14,7 @@
                     <span class="text-xs text-slate-500">{{ $group->organizations_count }} bedrijven</span>
                     <button class="text-sm font-medium text-brand-700 hover:underline">Opslaan</button>
                 </form>
-                <form method="POST" action="{{ route('customer-groups.destroy', $group) }}" onsubmit="return confirm('Deze klantgroep verwijderen?')">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
+                <form method="POST" action="{{ route('customer-groups.destroy', $group) }}" data-confirm="Deze klantgroep verwijderen?">@csrf @method('DELETE')<button class="text-sm text-rose-600 hover:underline">Verwijderen</button></form>
             </li>
         @empty
             <li class="px-5 py-8 text-center text-sm text-slate-500">Nog geen klantgroepen.</li>

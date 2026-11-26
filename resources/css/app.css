@@ -21,3 +21,259 @@
 @layer base {
     [data-tab-panel][hidden] { display: none; }
 }
+
+@keyframes confirm-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/*
+ * Motion. Everything below respects the "reduce motion" setting of the visitor.
+ * Only opacity and transform are animated, so it stays on the GPU and never causes layout jank.
+ */
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes row-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes grow-x {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.85) rotate(-12deg);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes vt-out {
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes vt-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Smooth page-to-page navigation: the sidebar stays put and only the content cross-fades. */
+    @view-transition {
+        navigation: auto;
+    }
+
+    #sidebar {
+        view-transition-name: sidebar;
+    }
+
+    main {
+        view-transition-name: content;
+    }
+
+    ::view-transition-group(sidebar) {
+        animation-duration: 0s;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 0s;
+    }
+
+    ::view-transition-old(content) {
+        animation: 0.12s cubic-bezier(0.4, 0, 1, 1) both vt-out;
+    }
+
+    ::view-transition-new(content) {
+        animation: 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both vt-in;
+    }
+
+    /* Every interactive element eases between its states instead of snapping. */
+    a,
+    button,
+    summary,
+    input,
+    select,
+    textarea,
+    label,
+    tbody tr,
+    [role='tab'] {
+        transition-property: color, background-color, border-color, box-shadow, opacity, transform, text-decoration-color;
+        transition-duration: 0.16s;
+        transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    button:not(:disabled):active,
+    a[class*='rounded-full']:active,
+    summary:active {
+        transform: scale(0.97);
+    }
+
+    [data-tab-panel]:not([hidden]) {
+        animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    details[open] > :not(summary) {
+        animation: drop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    details > summary svg {
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Lists build up row by row. */
+    tbody tr {
+        animation: row-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    tbody tr:nth-child(2) { animation-delay: 0.02s; }
+    tbody tr:nth-child(3) { animation-delay: 0.04s; }
+    tbody tr:nth-child(4) { animation-delay: 0.06s; }
+    tbody tr:nth-child(5) { animation-delay: 0.08s; }
+    tbody tr:nth-child(6) { animation-delay: 0.1s; }
+    tbody tr:nth-child(7) { animation-delay: 0.12s; }
+    tbody tr:nth-child(8) { animation-delay: 0.14s; }
+    tbody tr:nth-child(9) { animation-delay: 0.16s; }
+    tbody tr:nth-child(n + 10) { animation-delay: 0.18s; }
+
+    /* Dialogs fade and rise in, and fade out again when they close. */
+    dialog {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+    }
+
+    dialog[open] {
+        opacity: 1;
+        transform: none;
+    }
+
+    @starting-style {
+        dialog[open] {
+            opacity: 0;
+            transform: translateY(10px) scale(0.97);
+        }
+    }
+
+    dialog::backdrop {
+        opacity: 0;
+        transition: opacity 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+    }
+
+    dialog[open]::backdrop {
+        opacity: 1;
+    }
+
+    @starting-style {
+        dialog[open]::backdrop {
+            opacity: 0;
+        }
+    }
+
+    [role='progressbar'] > div {
+        transform-origin: left;
+        animation: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+    }
+
+    svg[role='img'] {
+        animation: pop-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    #toast {
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toast.is-leaving {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+
+    /* A submitted button shows it is working and cannot be pressed twice. */
+    .is-busy {
+        pointer-events: none;
+        opacity: 0.7;
+        position: relative;
+    }
+
+    .is-busy::after {
+        content: '';
+        position: absolute;
+        right: 0.6rem;
+        top: 50%;
+        width: 0.9rem;
+        height: 0.9rem;
+        margin-top: -0.45rem;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 9999px;
+        animation: spin 0.7s linear infinite;
+    }
+}
