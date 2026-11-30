@@ -3,6 +3,7 @@ import "./palette";
 import "./progress";
 import "./confetti";
 import "./countup";
+import "./theme";
 import "./wolf";
 import "./empty";
 import "./tutorial";

@@ -32,9 +32,14 @@
                 @forelse ($people as $person)
                     <tr class="align-top hover:bg-slate-50">
                         <td class="px-4 py-3">
-                            <a href="{{ route('people.show', $person) }}" class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{{ $person->full_name }}</a>
-                            @if ($person->employee)<span class="ml-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">Medewerker</span>@endif
-                            @unless ($person->is_active)<div class="text-xs text-slate-500">(inactief)</div>@endunless
+                            <div class="flex items-center gap-3">
+                                <x-avatar :name="$person->full_name" />
+                                <div class="min-w-0">
+                                    <a href="{{ route('people.show', $person) }}" class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{{ $person->full_name }}</a>
+                                    @if ($person->employee)<span class="ml-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">Medewerker</span>@endif
+                                    @unless ($person->is_active)<div class="text-xs text-slate-500">(inactief)</div>@endunless
+                                </div>
+                            </div>
                         </td>
                         <td class="px-4 py-3 text-slate-700">
                             @forelse ($person->organizations as $organization)

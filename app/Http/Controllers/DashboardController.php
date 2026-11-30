@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\LeaveStatus;
+use App\Enums\Permission;
 use App\Enums\ProjectStatus;
 use App\Enums\TimeEntryStatus;
 use App\Models\Absence;
 use App\Models\Employee;
+use App\Models\EmploymentContract;
 use App\Models\Invoice;
 use App\Models\LeaveRequest;
 use App\Models\Project;
 use App\Models\TimeEntry;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -52,6 +55,7 @@ class DashboardController extends Controller
 
         if ($user->can('viewAny', Employee::class)) {
             $data['away'] = $this->awayToday();
+            $data['upcoming'] = $this->upcoming($user);
         }
 
         return view('dashboard', $data);
@@ -84,6 +88,45 @@ class DashboardController extends Controller
             'drafts' => Invoice::where('status', InvoiceStatus::Draft)->count(),
             'recentInvoices' => Invoice::with(['organization', 'lines', 'payments'])->where('status', '!=', InvoiceStatus::Draft)->latest('invoice_date')->latest('id')->limit(5)->get(),
         ];
+    }
+
+    /**
+     * What is coming up in the next weeks: work anniversaries, contracts that end and, for those who may see them, birthdays.
+     *
+     * @return array<int, array{date: Carbon, kind: string, title: string, subtitle: string}>
+     */
+    private function upcoming(User $user): array
+    {
+        $items = collect();
+        $employees = Employee::employed()->get();
+
+        $nextOccurrence = fn (Carbon $date) => $date->copy()->year(today()->year)->lt(today()) ? $date->copy()->year(today()->year + 1) : $date->copy()->year(today()->year);
+
+        foreach ($employees as $employee) {
+            if ($employee->hired_at && $employee->hired_at->lt(today()->startOfYear())) {
+                $next = $nextOccurrence($employee->hired_at);
+
+                if ($next->lte(today()->addDays(30))) {
+                    $years = $next->year - $employee->hired_at->year;
+                    $items->push(['date' => $next, 'kind' => 'anniversary', 'title' => $employee->full_name, 'subtitle' => $years.' jaar in dienst']);
+                }
+            }
+
+            if ($user->hasPermission(Permission::EmployeesViewPrivate) && $employee->date_of_birth) {
+                $next = $nextOccurrence($employee->date_of_birth);
+
+                if ($next->lte(today()->addDays(30))) {
+                    $items->push(['date' => $next, 'kind' => 'birthday', 'title' => $employee->full_name, 'subtitle' => 'Verjaardag, '.($next->year - $employee->date_of_birth->year).' jaar']);
+                }
+            }
+        }
+
+        if ($user->hasPermission(Permission::ContractsView)) {
+            EmploymentContract::with('employee')->whereBetween('end_date', [today(), today()->addDays(60)])->get()
+                ->each(fn (EmploymentContract $contract) => $items->push(['date' => $contract->end_date, 'kind' => 'contract', 'title' => $contract->employee->full_name, 'subtitle' => 'Contract loopt af']));
+        }
+
+        return $items->sortBy('date')->take(8)->values()->all();
     }
 
     /**

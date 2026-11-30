@@ -411,3 +411,115 @@
     margin-bottom: 34px;
     z-index: auto;
 }
+
+/* Avatars with a colour of their own, derived from the name. */
+.avatar {
+    background: hsl(var(--h) 55% 90%);
+    color: hsl(var(--h) 45% 28%);
+}
+
+/* Dialogs do not inherit the page text colour by themselves. */
+dialog {
+    color: var(--color-ink);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+/* Dark mode: the palette is swapped instead of restyling every screen. */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-ink: #e8edf3;
+
+    --color-slate-50: #212935;
+    --color-slate-100: #0f1419;
+    --color-slate-200: #2b3440;
+    --color-slate-300: #3a4554;
+    --color-slate-400: #6c7a8c;
+    --color-slate-500: #8b97a8;
+    --color-slate-600: #a8b3c2;
+    --color-slate-700: #c3ccd8;
+    --color-slate-800: #dbe1e9;
+
+    --color-brand-50: #0f2a2e;
+    --color-brand-100: #123a40;
+    --color-brand-200: #1a565e;
+
+    --color-rose-50: #2a1519;
+    --color-rose-100: #3a1a20;
+    --color-rose-200: #5c2530;
+    --color-emerald-50: #0f2a22;
+    --color-emerald-100: #12382d;
+    --color-emerald-200: #1c5242;
+    --color-amber-50: #2b2210;
+    --color-amber-100: #3a2e12;
+    --color-amber-200: #5a4616;
+    --color-sky-50: #0f2533;
+    --color-sky-100: #123347;
+    --color-sky-200: #1d4f6b;
+    --color-orange-50: #2b1a0e;
+    --color-orange-100: #3a2312;
+    --color-orange-200: #5a3817;
+    --color-violet-50: #1f1830;
+    --color-violet-100: #2a2042;
+    --color-violet-200: #43346a;
+    --color-yellow-50: #2a2410;
+    --color-yellow-100: #382f12;
+    --color-yellow-200: #594a16;
+    --color-purple-50: #1f1830;
+    --color-purple-100: #2a2042;
+    --color-purple-200: #43346a;
+}
+
+:root[data-theme='dark'] .bg-white { background-color: #1a2029; }
+:root[data-theme='dark'] .bg-ink { background-color: #2f3a48; }
+:root[data-theme='dark'] #sidebar,
+:root[data-theme='dark'] body > .bg-ink { background-color: #0b0f14; }
+:root[data-theme='dark'] .text-slate-900 { color: #eef2f6; }
+:root[data-theme='dark'] .text-brand-600,
+:root[data-theme='dark'] .text-brand-700,
+:root[data-theme='dark'] .text-brand-800,
+:root[data-theme='dark'] .hover\:text-brand-700:hover { color: #7ccfd5; }
+:root[data-theme='dark'] .text-rose-600,
+:root[data-theme='dark'] .text-rose-700,
+:root[data-theme='dark'] .text-rose-800,
+:root[data-theme='dark'] .text-rose-900 { color: #fb8296; }
+:root[data-theme='dark'] .text-emerald-600,
+:root[data-theme='dark'] .text-emerald-700,
+:root[data-theme='dark'] .text-emerald-800,
+:root[data-theme='dark'] .text-emerald-900 { color: #6ee7b7; }
+:root[data-theme='dark'] .text-amber-600,
+:root[data-theme='dark'] .text-amber-700,
+:root[data-theme='dark'] .text-amber-800,
+:root[data-theme='dark'] .text-amber-900 { color: #fcd34d; }
+:root[data-theme='dark'] .text-sky-700,
+:root[data-theme='dark'] .text-sky-800,
+:root[data-theme='dark'] .text-sky-900 { color: #7dd3fc; }
+:root[data-theme='dark'] .text-violet-700,
+:root[data-theme='dark'] .text-orange-700,
+:root[data-theme='dark'] .text-yellow-800 { color: #fdba74; }
+:root[data-theme='dark'] .avatar { background: hsl(var(--h) 35% 22%); color: hsl(var(--h) 70% 82%); }
+:root[data-theme='dark'] svg [stroke='#f1f5f9'] { stroke: #28313c; }
+:root[data-theme='dark'] svg [fill='#2d333b'] { fill: #94a0b0; }
+:root[data-theme='dark'] svg [stroke='#2d333b'] { stroke: #94a0b0; }
+:root[data-theme='dark'] .wolf svg { filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 5px rgba(124, 207, 213, 0.18)); }
+:root[data-theme='dark'] ::selection { background: rgba(58, 181, 189, 0.35); }
+
+@media (prefers-reduced-motion: no-preference) {
+    :root.theme-switching::view-transition-old(root),
+    :root.theme-switching::view-transition-new(root) {
+        animation-duration: 0.4s;
+    }
+}
+
+:root.theme-switching #sidebar,
+:root.theme-switching main {
+    view-transition-name: none;
+}
+
+:root[data-theme='dark'] #sidebar .text-slate-300 { color: #cbd5e1; }
+:root[data-theme='dark'] #sidebar .text-slate-400 { color: #94a3b8; }
+:root[data-theme='dark'] #sidebar .text-slate-500 { color: #8392a6; }
+:root[data-theme='dark'] .ring-white { --tw-ring-color: #1a2029; }

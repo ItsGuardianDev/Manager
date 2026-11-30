@@ -22,10 +22,10 @@ enum TimeEntryStatus: string
     public function badge(): string
     {
         return match ($this) {
-            self::Draft => 'bg-slate-100 text-slate-700',
-            self::Submitted => 'bg-amber-100 text-amber-800',
-            self::Approved => 'bg-emerald-100 text-emerald-800',
-            self::Rejected => 'bg-rose-100 text-rose-800',
+            self::Draft => 'bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200',
+            self::Submitted => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
+            self::Approved => 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+            self::Rejected => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
         };
     }
 

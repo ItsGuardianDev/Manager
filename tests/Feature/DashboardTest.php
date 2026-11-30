@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Employee;
 use App\Models\Invoice;
 use App\Models\Organization;
 use App\Models\User;
@@ -37,5 +38,13 @@ class DashboardTest extends TestCase
         $user = User::factory()->create(['password' => 'secret-pass-123']);
 
         $this->post(route('login'), ['email' => $user->email, 'password' => 'secret-pass-123'])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_the_upcoming_card_lists_anniversaries_and_ending_contracts(): void
+    {
+        $employee = Employee::factory()->create(['hired_at' => today()->subYears(3)->addDays(5)]);
+        $employee->contracts()->create(['contract_type' => 'fixed', 'employment_type' => 'full_time', 'start_date' => today()->subYear(), 'end_date' => today()->addDays(20)]);
+
+        $this->actingAs($this->userIn('Beheerder'))->get('/')->assertOk()->assertSee('Binnenkort')->assertSee($employee->full_name)->assertSee('3 jaar in dienst')->assertSee('Contract loopt af');
     }
 }

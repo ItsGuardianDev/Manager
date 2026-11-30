@@ -57,7 +57,7 @@
                     <tr class="align-top hover:bg-slate-50">
                         <td class="px-4 py-3">
                             <div class="flex items-start gap-3">
-                                @if ($employee->photo_path)<img src="{{ route('employees.photo', $employee) }}" alt="" class="size-9 rounded-full object-cover">@else<span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">{{ $employee->initials_label }}</span>@endif
+                                @if ($employee->photo_path)<img src="{{ route('employees.photo', $employee) }}" alt="" class="size-9 rounded-full object-cover">@else<x-avatar :name="$employee->full_name" />@endif
                                 <div>
                             <a href="{{ route('employees.show', $employee) }}" class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{{ $employee->full_name }}</a>
                             <div class="text-xs text-slate-500">{{ $employee->email }}</div>

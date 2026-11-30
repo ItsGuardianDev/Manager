@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'CRM') · {{ config('app.name') }}</title>
+    <script>(function(){try{var t=localStorage.getItem("theme");if(!t){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})()</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-full flex-col text-ink antialiased lg:h-full lg:flex-row lg:overflow-hidden">
@@ -48,6 +49,7 @@
         $paletteItems[] = ['group' => 'Acties', 'title' => 'Uren schrijven', 'subtitle' => 'Weekstaat', 'url' => route('hours.week')];
     }
 
+    $paletteItems[] = ['group' => 'Acties', 'title' => 'Donkere of lichte modus wisselen', 'subtitle' => 'Weergave', 'url' => '#theme'];
     $paletteItems[] = ['group' => 'Acties', 'title' => 'Tutorial starten', 'subtitle' => 'Wolfje legt de site uit', 'url' => '#tutorial'];
     $paletteItems[] = ['group' => 'Ga naar', 'title' => 'Meldingen', 'subtitle' => 'Persoonlijk', 'url' => route('notifications.index')];
 @endphp
@@ -93,6 +95,7 @@
             </summary>
             <div class="absolute bottom-full left-0 z-30 mb-1 w-full rounded-xl bg-white p-1 text-ink shadow-lg ring-1 ring-slate-200">
                 <p class="truncate px-3 py-2 text-xs text-slate-500">{{ $user->email }}</p>
+                <button type="button" data-theme-toggle class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-100"><span aria-hidden="true" data-theme-icon>🌙</span><span data-theme-label>Donkere modus</span></button>
                 <button type="button" data-wolf-toggle class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-100"><span aria-hidden="true">🐺</span><span data-wolf-label>Wolfje verstoppen</span></button>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="w-full rounded-lg px-3 py-2 text-left hover:bg-slate-100">Uitloggen</button></form>
             </div>

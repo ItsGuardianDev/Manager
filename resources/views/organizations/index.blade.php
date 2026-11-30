@@ -42,10 +42,15 @@
                 @forelse ($organizations as $organization)
                     <tr class="align-top hover:bg-slate-50">
                         <td class="px-4 py-3">
+                            <div class="flex items-start gap-3">
+                                <x-avatar :name="$organization->name" shape="square" />
+                                <div class="min-w-0">
                             <a href="{{ route('organizations.show', $organization) }}" class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{{ $organization->name }}</a>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                 <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $organization->type->badgeClasses() }}">{{ $organization->type->label() }}</span>
                                 @unless ($organization->is_active)<span class="text-xs text-slate-500">(inactief)</span>@endunless
+                            </div>
+                                                        </div>
                             </div>
                         </td>
                         <td class="px-4 py-3 text-brand-700">

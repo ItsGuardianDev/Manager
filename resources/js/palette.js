@@ -90,6 +90,12 @@ if (data) {
     const go = (url) => {
         dialog.close();
 
+        if (url === '#theme') {
+            window.dispatchEvent(new Event('theme:toggle'));
+
+            return;
+        }
+
         if (url === '#tutorial') {
             window.dispatchEvent(new Event('tutorial:start'));
 

@@ -79,12 +79,26 @@
                 <x-card title="Vandaag afwezig">
                     @forelse ($away as $person)
                         <div class="flex items-center gap-3 py-1.5 text-sm">
-                            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{{ \Illuminate\Support\Str::of($person['name'])->substr(0, 1)->upper() }}</span>
+                            <x-avatar :name="$person['name']" size="size-8" />
                             <span class="min-w-0 flex-1 truncate font-medium">{{ $person['name'] }}</span>
                             <span class="rounded-full px-2 py-0.5 text-xs {{ $person['reason'] === 'Ziek' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700' }}">{{ $person['reason'] }}</span>
                         </div>
                     @empty
                         <p class="text-sm text-slate-500">Iedereen is aanwezig.</p>
+                    @endforelse
+                </x-card>
+            @endif
+
+            @if (isset($upcoming))
+                <x-card title="Binnenkort">
+                    @forelse ($upcoming as $item)
+                        <div class="flex items-center gap-3 py-1.5 text-sm">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-full text-base {{ $item['kind'] === 'contract' ? 'bg-amber-50' : 'bg-brand-50' }}" aria-hidden="true">{{ ['birthday' => "\u{1F382}", 'anniversary' => "\u{1F3C6}", 'contract' => "\u{1F4C4}"][$item['kind']] }}</span>
+                            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ $item['title'] }}</span><span class="text-xs text-slate-500">{{ $item['subtitle'] }}</span></span>
+                            <span class="shrink-0 text-xs text-slate-500">{{ $item['date']->isToday() ? 'Vandaag' : $item['date']->locale('nl')->isoFormat('D MMM') }}</span>
+                        </div>
+                    @empty
+                        <p class="text-sm text-slate-500">De komende weken staat er niets bijzonders gepland.</p>
                     @endforelse
                 </x-card>
             @endif
