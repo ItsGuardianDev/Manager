@@ -31,6 +31,7 @@ if (data) {
 
     const build = () => {
         dialog = document.createElement('dialog');
+        dialog.dataset.system = 'true';
         dialog.className = 'mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-2xl bg-white p-0 text-ink shadow-2xl ring-1 ring-slate-200 backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm';
         dialog.innerHTML = `
             <div class="flex items-center gap-3 border-b border-slate-100 px-4">

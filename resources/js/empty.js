@@ -1,4 +1,4 @@
-import { SVG } from './wolf';
+import { wolfMarkup } from './wolf';
 
 /* Empty lists get a friendly, sleeping wolf instead of a bare line of text. */
 document.addEventListener('DOMContentLoaded', () => {
@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         cell.className = 'px-4 py-12 text-center';
         cell.innerHTML = `
-            <div class="wolf wolf--empty" data-state="sleep">${SVG}</div>
+            <div class="wolf wolf--empty" data-state="sleep">${wolfMarkup()}</div>
             <p class="mt-2 text-sm font-medium text-slate-600"></p>
             ${create ? '<a class="mt-4 inline-block rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800" data-empty-create></a>' : ''}`;
         cell.querySelector('p').textContent = text;

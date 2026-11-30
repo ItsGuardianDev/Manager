@@ -9,32 +9,32 @@ const WIDTH = 132;
 const HEIGHT = Math.round((WIDTH * 100) / 160);
 const SPEED = 50;
 
-export const SVG = `
+const TEMPLATE = `
 <svg viewBox="0 0 160 100" width="${WIDTH}" aria-hidden="true">
     <defs>
-        <linearGradient id="wolf-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a33"/><stop offset=".55" stop-color="#171c23"/><stop offset="1" stop-color="#10141a"/></linearGradient>
-        <linearGradient id="wolf-fur-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12161c"/><stop offset="1" stop-color="#0a0d11"/></linearGradient>
+        <linearGradient id="wolf-fur-__ID__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a33"/><stop offset=".55" stop-color="#171c23"/><stop offset="1" stop-color="#10141a"/></linearGradient>
+        <linearGradient id="wolf-fur-far-__ID__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12161c"/><stop offset="1" stop-color="#0a0d11"/></linearGradient>
     </defs>
     <ellipse class="w-shadow" cx="80" cy="96" rx="52" ry="3.2" fill="#0f172a" opacity=".2"/>
     <g class="w-root">
         <g class="w-tail">
-            <path d="M38 36C25 35 12 45 7 65C5 74 10 77 15 72C20 65 28 53 42 47Z" fill="url(#wolf-fur)"/>
+            <path d="M38 36C25 35 12 45 7 65C5 74 10 77 15 72C20 65 28 53 42 47Z" fill="url(#wolf-fur-__ID__)"/>
             <path d="M7 65C5 74 10 77 15 72C13 71 9 69 7 65Z" fill="#4a5461"/>
             <path d="M16 55C20 52 26 49 33 46M13 62C17 59 22 56 27 53" stroke="#2f3843" stroke-width="1.3" stroke-linecap="round" fill="none"/>
         </g>
-        <g class="w-leg w-back-far"><path transform="translate(19.9 0) scale(.88 1)" d="M32 44C30 54 34 62 40 68L38 80L35 89Q34 93 38 93L47 93Q50 93 49 89L47 80C52 70 54 60 52 50C48 44 38 40 32 44Z" fill="url(#wolf-fur-far)"/></g>
-        <g class="w-leg w-front-far"><path transform="translate(-2.3 0) scale(.88 1)" d="M82 54C80 58 82 66 83 72L81 88Q80 93 85 93L94 93Q97 93 95.5 88L94 72C96 66 98 58 96 54Z" fill="url(#wolf-fur-far)"/></g>
-        <path class="w-body" d="M28 40C28 32 38 29 50 30C62 31 74 27 88 29C98 30 105 36 105 46C105 57 99 64 87 64C79 64 71 58 61 57C53 57 46 61 38 58C31 55 28 48 28 40Z" fill="url(#wolf-fur)"/>
+        <g class="w-leg w-back-far"><path transform="translate(19.9 0) scale(.88 1)" d="M32 44C30 54 34 62 40 68L38 80L35 89Q34 93 38 93L47 93Q50 93 49 89L47 80C52 70 54 60 52 50C48 44 38 40 32 44Z" fill="url(#wolf-fur-far-__ID__)"/></g>
+        <g class="w-leg w-front-far"><path transform="translate(-2.3 0) scale(.88 1)" d="M82 54C80 58 82 66 83 72L81 88Q80 93 85 93L94 93Q97 93 95.5 88L94 72C96 66 98 58 96 54Z" fill="url(#wolf-fur-far-__ID__)"/></g>
+        <path class="w-body" d="M28 40C28 32 38 29 50 30C62 31 74 27 88 29C98 30 105 36 105 46C105 57 99 64 87 64C79 64 71 58 61 57C53 57 46 61 38 58C31 55 28 48 28 40Z" fill="url(#wolf-fur-__ID__)"/>
         <path d="M44 31C58 31 76 28 92 31" stroke="#3a4552" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".9"/>
         <path d="M40 38C48 36 56 38 62 36M46 46C54 44 60 46 68 44" stroke="#2a313a" stroke-width="1.1" stroke-linecap="round" fill="none"/>
-        <g class="w-leg w-back-near"><path transform="translate(4.9 0) scale(.88 1)" d="M32 44C30 54 34 62 40 68L38 80L35 89Q34 93 38 93L47 93Q50 93 49 89L47 80C52 70 54 60 52 50C48 44 38 40 32 44Z" fill="url(#wolf-fur)"/><path d="M40 91h8" stroke="#3a4552" stroke-width="1.2" stroke-linecap="round"/></g>
-        <g class="w-leg w-front-near"><path transform="translate(10.7 0) scale(.88 1)" d="M82 54C80 58 82 66 83 72L81 88Q80 93 85 93L94 93Q97 93 95.5 88L94 72C96 66 98 58 96 54Z" fill="url(#wolf-fur)"/><path d="M87 91h8" stroke="#3a4552" stroke-width="1.2" stroke-linecap="round"/></g>
+        <g class="w-leg w-back-near"><path transform="translate(4.9 0) scale(.88 1)" d="M32 44C30 54 34 62 40 68L38 80L35 89Q34 93 38 93L47 93Q50 93 49 89L47 80C52 70 54 60 52 50C48 44 38 40 32 44Z" fill="url(#wolf-fur-__ID__)"/><path d="M40 91h8" stroke="#3a4552" stroke-width="1.2" stroke-linecap="round"/></g>
+        <g class="w-leg w-front-near"><path transform="translate(10.7 0) scale(.88 1)" d="M82 54C80 58 82 66 83 72L81 88Q80 93 85 93L94 93Q97 93 95.5 88L94 72C96 66 98 58 96 54Z" fill="url(#wolf-fur-__ID__)"/><path d="M87 91h8" stroke="#3a4552" stroke-width="1.2" stroke-linecap="round"/></g>
         <path d="M92 48C101 50 106 56 104 62L98 71L95 64L91 73L86 64L81 69L82 58Z" fill="#2a313a"/>
         <ellipse class="w-paw" cx="108" cy="92" rx="11" ry="3.4" fill="#171c23"/>
         <g class="w-head">
             <path class="w-ear-far" d="M108 19L110 4L118 15Z" fill="#0a0d11"/>
-            <path d="M95 31C97 22 106 18 112 20L117 39L104 47C98 45 93 39 95 31Z" fill="url(#wolf-fur)"/>
-            <path d="M106 22C108 13 120 11 127 16L143 30C146 33 145 37 141 38L129 40C124 44 115 43 111 38C106 34 105 28 106 22Z" fill="url(#wolf-fur)"/>
+            <path d="M95 31C97 22 106 18 112 20L117 39L104 47C98 45 93 39 95 31Z" fill="url(#wolf-fur-__ID__)"/>
+            <path d="M106 22C108 13 120 11 127 16L143 30C146 33 145 37 141 38L129 40C124 44 115 43 111 38C106 34 105 28 106 22Z" fill="url(#wolf-fur-__ID__)"/>
             <path d="M111 36C117 41 125 41 129 39L123 46C117 47 112 44 111 36Z" fill="#2a313a"/>
             <path d="M129 31L142 32Q145 34 141 37L129 39Z" fill="#323b46"/>
             <g class="w-ear-near"><path d="M112 17L117 1L125 14Z" fill="#171c23"/><path d="M115.5 15L118 6.5L122 14Z" fill="#3b4350"/></g>
@@ -56,11 +56,16 @@ export const SVG = `
     <g class="w-alert"><rect x="124" y="-10" width="4.4" height="10" rx="2.2" fill="#f59e0b"/><circle cx="126.2" cy="5" r="2.4" fill="#f59e0b"/></g>
 </svg>`;
 
+let counter = 0;
+
+/* Every wolf gets its own gradient ids: a shared id that lives in a hidden or removed copy would make all the others invisible. */
+export const wolfMarkup = () => TEMPLATE.replaceAll('__ID__', String(++counter));
+
 const root = document.createElement('div');
 
 root.className = 'wolf';
 root.setAttribute('aria-hidden', 'true');
-root.innerHTML = SVG;
+root.innerHTML = wolfMarkup();
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { x: 0, y: null, dir: 1, mode: 'idle', target: null, timer: null, lastActive: Date.now(), hover: 0, guided: false, started: false };
@@ -233,6 +238,12 @@ const start = () => {
     window.addEventListener('wolf:howl', () => react('howl', 3200));
     window.addEventListener('wolf:happy', () => react('hop', 900));
     window.addEventListener('wolf:alert', () => !state.guided && react('alert', 6000));
+    window.addEventListener('wolf:nudge', () => {
+        if (state.guided) {
+            set('alert');
+            setTimeout(() => state.guided && set('idle'), 800);
+        }
+    });
     window.addEventListener('wolf:calm', () => state.mode === 'alert' && react('idle', 800));
 
     window.addEventListener('pagehide', () => sessionStorage.setItem(STORAGE_POSITION, JSON.stringify({ x: state.x, dir: state.dir })));
@@ -254,11 +265,49 @@ const apply = () => {
     });
 };
 
+/* While he guides, the wolf lives in the top layer so he stays visible above open dialogs. */
+const promote = () => {
+    if (!root.showPopover) {
+        return;
+    }
+
+    try {
+        root.setAttribute('popover', 'manual');
+
+        if (root.matches(':popover-open')) {
+            root.hidePopover();
+        }
+
+        root.showPopover();
+    } catch {
+        /* the wolf simply stays in the normal layer */
+    }
+};
+
+const demote = () => {
+    if (state.guided || !root.hasAttribute('popover')) {
+        return;
+    }
+
+    try {
+        root.hidePopover();
+    } catch {
+        /* already hidden */
+    }
+
+    root.removeAttribute('popover');
+};
+
 /* The tutorial borrows the wolf: he glides next to the speech bubble and talks while the text appears. */
 window.wolfControl = {
     size: { width: WIDTH, height: HEIGHT },
     guide(x, y, dir = 1, instant = false) {
         start();
+
+        if (!root.matches(':popover-open')) {
+            promote();
+        }
+
         clearTimeout(state.timer);
         state.guided = true;
         state.target = null;
@@ -283,11 +332,15 @@ window.wolfControl = {
     mode(mode) {
         set(mode);
     },
+    promote,
     release() {
         state.guided = false;
         state.y = null;
         paint();
-        setTimeout(() => root.classList.remove('wolf--glide'), 900);
+        setTimeout(() => {
+            root.classList.remove('wolf--glide');
+            demote();
+        }, 900);
 
         if (isOff()) {
             setTimeout(() => root.remove(), 900);

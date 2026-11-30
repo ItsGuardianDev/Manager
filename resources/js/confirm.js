@@ -30,6 +30,7 @@ function ask(message, options = {}) {
     const { tone, label, note, title } = describe(message, options);
     const danger = tone === 'danger';
     const dialog = document.createElement('dialog');
+    dialog.dataset.system = 'true';
 
     dialog.className = 'm-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-ink shadow-2xl ring-1 ring-slate-200 backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm';
     dialog.innerHTML = `

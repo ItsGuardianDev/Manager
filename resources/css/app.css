@@ -523,3 +523,31 @@ dialog {
 :root[data-theme='dark'] #sidebar .text-slate-400 { color: #94a3b8; }
 :root[data-theme='dark'] #sidebar .text-slate-500 { color: #8392a6; }
 :root[data-theme='dark'] .ring-white { --tw-ring-color: #1a2029; }
+
+/* Layers of the tutorial and the wolf live in the top layer; the browser's popover defaults must not move them. */
+@layer base {
+    :where(.wolf[popover], .tut-layer[popover]) {
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        overflow: visible;
+        max-width: none;
+        max-height: none;
+        color: inherit;
+    }
+}
+
+.wolf[popover] {
+    top: 0;
+    left: 0;
+    width: 132px;
+    height: auto;
+}
+
+@keyframes tut-nudge {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}

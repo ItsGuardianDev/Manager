@@ -316,15 +316,24 @@ const readState = () => {
     }
 };
 
-const writeState = () => localStorage.setItem(KEY, JSON.stringify({ active: state.active, baseline: state.baseline, done: state.done, skipped: state.skipped, collapsed: state.collapsed }));
+const state = { baseline: {}, done: [], skipped: [], collapsed: false, available: [], counts: {}, active: false, starting: false, celebrating: false, listing: false, target: null };
+const writeState = () => localStorage.setItem(KEY, JSON.stringify({ active: state.active, baseline: state.baseline, done: state.done, skipped: state.skipped, collapsed: state.collapsed, available: state.available, counts: state.counts }));
 
-const state = { baseline: {}, done: [], skipped: [], collapsed: false, available: [], counts: {}, active: false, shown: null, celebrating: false, listing: false };
 let card = null;
 let ring = null;
-let loop = null;
-let polling = null;
+let blockers = [];
+let body = null;
+let loop = 0;
+let polling = 0;
+let frame = 0;
+let drawToken = 0;
+let shownKey = null;
+let animateUntil = 0;
+let polling_busy = false;
+let observers = [];
+const scrolledFor = new WeakSet();
 
-const visible = (element) => element && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+const visible = (element) => element && element.isConnected && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
 
 const findTarget = (spec) => {
     if (!spec) {
@@ -380,13 +389,19 @@ const activeHint = (task) => {
             continue;
         }
 
-        const target = findTarget(hint.target);
+        let target = null;
 
-        if (hint.target && !target) {
-            continue;
-        }
+        try {
+            target = findTarget(hint.target);
 
-        if (hint.until && target && hint.until(target)) {
+            if (hint.target && !target) {
+                continue;
+            }
+
+            if (hint.until && target && hint.until(target)) {
+                continue;
+            }
+        } catch {
             continue;
         }
 
@@ -404,27 +419,100 @@ const el = (html) => {
     return template.content.firstElementChild;
 };
 
-const build = () => {
-    card = el(`
-        <div class="fixed bottom-4 right-4 z-[55] flex max-w-[calc(100vw-1rem)] items-end gap-0 opacity-0 transition-opacity duration-500" data-tutorial-card>
-            <div class="w-[19.5rem] translate-y-2 rounded-2xl bg-white p-4 text-ink shadow-2xl ring-1 ring-slate-200 transition-transform duration-500 motion-reduce:transition-none" data-body></div>
-        </div>`);
-    ring = el('<div class="pointer-events-none fixed z-[54] rounded-xl opacity-0 ring-2 ring-white/90 motion-reduce:transition-none" data-tutorial-ring style="box-shadow:0 0 0 4px rgba(58,181,189,.45),0 0 0 9999px rgba(15,23,42,.62);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease"></div>');
-    document.body.append(ring, card);
-    requestAnimationFrame(() => {
-        card.classList.remove('opacity-0');
-        card.firstElementChild.classList.remove('translate-y-2');
+const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+
+/* Everything of the tutorial lives in the top layer, so it stays visible above open dialogs. */
+const layer = (element) => {
+    element.classList.add('tut-layer');
+    element.setAttribute('popover', 'manual');
+
+    return element;
+};
+
+const promote = () => {
+    [...blockers, ring, card].forEach((element) => {
+        if (!element?.showPopover) {
+            return;
+        }
+
+        try {
+            if (element.matches(':popover-open')) {
+                element.hidePopover();
+            }
+
+            element.showPopover();
+        } catch {
+            /* without popover support the layers keep their normal z-index */
+        }
     });
-    card.addEventListener('click', onCardClick);
+    window.wolfControl?.promote();
+};
+
+const scroller = (target) => {
+    for (let node = target?.parentElement; node; node = node.parentElement) {
+        const overflow = getComputedStyle(node).overflowY;
+
+        if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
+            return node;
+        }
+    }
+
+    return document.scrollingElement;
+};
+
+const BASE = 'w-[19.5rem] max-w-[calc(100vw-1rem)] rounded-2xl bg-white text-ink shadow-2xl ring-1 ring-slate-200';
+
+const mount = (instant) => {
+    card = layer(el(`<div class="fixed bottom-4 right-4 z-[55] flex items-end" data-tutorial-card><div class="${BASE} p-4" data-body></div></div>`));
+    body = card.firstElementChild;
+    ring = layer(el('<div class="pointer-events-none fixed z-[54] rounded-xl opacity-0 ring-2 ring-white/90" data-tutorial-ring style="box-shadow:0 0 0 4px rgba(58,181,189,.45),0 0 0 9999px rgba(15,23,42,.62)"></div>'));
+    blockers = [0, 1, 2, 3].map(() => layer(el('<div class="fixed z-[53]" style="display:none;left:0;top:0;cursor:not-allowed" data-tutorial-blocker></div>')));
+    document.body.append(...blockers, ring, card);
+
+    if (!instant) {
+        card.style.opacity = '0';
+        card.style.transition = 'opacity .5s ease';
+        requestAnimationFrame(() => {
+            card.style.opacity = '1';
+        });
+    }
+
+    promote();
+
+    blockers.forEach((blocker) => {
+        blocker.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            scroller(state.target).scrollBy({ top: event.deltaY, left: event.deltaX });
+        }, { passive: false });
+        blocker.addEventListener('pointerdown', () => {
+            card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+            window.dispatchEvent(new Event('wolf:nudge'));
+        });
+    });
+
+    const resize = new ResizeObserver(() => dockWolf());
+
+    resize.observe(body);
+    observers.push(() => resize.disconnect());
+
+    /* A dialog that opens later would land above the tutorial: lift the tutorial again. */
+    const watcher = new MutationObserver((records) => {
+        if (records.some((record) => record.target.matches?.('dialog[open]') && !record.target.dataset.system)) {
+            setTimeout(promote, 0);
+        }
+    });
+
+    watcher.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    observers.push(() => watcher.disconnect());
 };
 
 const dockWolf = (instant = false) => {
-    if (!card) {
+    if (!body) {
         return;
     }
 
     const size = window.wolfControl?.size ?? { width: 132, height: 83 };
-    const box = card.firstElementChild.getBoundingClientRect();
+    const box = body.getBoundingClientRect();
     const narrow = window.innerWidth < 720;
     const x = narrow ? window.innerWidth - size.width - 8 : box.left - size.width + 22;
     const y = narrow ? box.top - size.height + 12 : box.bottom - size.height + 6;
@@ -447,41 +535,13 @@ const checklist = () => {
         ${tasks().filter((task) => task.chapter === chapter).map((task) => `
             <div class="flex items-center gap-2 py-0.5 text-sm ${isDone(task) ? 'text-slate-400' : state.skipped.includes(task.key) ? 'text-slate-400 line-through' : 'text-ink'}">
                 <span class="grid size-4 shrink-0 place-items-center rounded-full ${isDone(task) ? 'bg-emerald-500 text-white' : 'ring-1 ring-inset ring-slate-300'}">${isDone(task) ? '<svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : ''}</span>
-                <span class="truncate">${task.title}</span>
+                <span class="truncate">${escape(task.title)}</span>
             </div>`).join('')}`).join('');
-};
-
-const draw = (view) => {
-    const body = card.firstElementChild;
-    const progress = progressBar();
-    const key = JSON.stringify(view);
-
-    if (state.shown === key) {
-        return;
-    }
-
-    state.shown = key;
-    body.style.opacity = '0';
-
-    setTimeout(() => {
-        if (!card) {
-            return;
-        }
-
-        body.innerHTML = view.html;
-        body.style.transition = 'opacity .25s ease';
-        body.style.opacity = '1';
-        dockWolf();
-        window.wolfControl?.mode('talk');
-        setTimeout(() => window.wolfControl?.mode('idle'), view.talk ?? 900);
-    }, state.shown === null ? 0 : 140);
-
-    return progress;
 };
 
 const header = (progress, label) => `
     <div class="mb-2 flex items-center justify-between gap-2">
-        <span class="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-700">${label}</span>
+        <span class="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-700">${escape(label)}</span>
         <span class="flex shrink-0 items-center gap-1">
             <button type="button" data-list class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Checklist"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
             <button type="button" data-collapse class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Kleiner maken"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
@@ -490,38 +550,136 @@ const header = (progress, label) => `
     </div>
     <div class="mb-3 h-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-brand-500 transition-[width] duration-700 ease-out" style="width:${progress.percent}%"></div></div>`;
 
-const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-
-const render = async () => {
-    if (!state.active || !card) {
+/* Swaps the card content with a short cross-fade; a newer view always wins over an older one that is still waiting. */
+const draw = (view) => {
+    if (!body || view.key === shownKey) {
         return;
     }
 
-    const body = card.firstElementChild;
+    const first = shownKey === null;
+    const token = ++drawToken;
+
+    shownKey = view.key;
+    body.style.transition = 'opacity .14s ease';
+    body.style.opacity = '0';
+
+    setTimeout(() => {
+        if (token !== drawToken || !body) {
+            return;
+        }
+
+        body.className = `${BASE} ${view.compact ? 'px-4 py-3' : 'p-4'}`;
+        body.innerHTML = view.html;
+        body.style.opacity = '1';
+        requestAnimationFrame(() => dockWolf());
+
+        if (view.talk) {
+            window.wolfControl?.mode('talk');
+            setTimeout(() => token === drawToken && window.wolfControl?.mode('idle'), view.talk);
+        }
+    }, first ? 0 : 140);
+};
+
+/* The highlighted element: the ring and the four blocking panels follow it every frame, so nothing lags behind a scroll. */
+const setTarget = (target) => {
+    if (target === state.target) {
+        return;
+    }
+
+    state.target = target;
+    animateUntil = performance.now() + 500;
+
+    if (target && !scrolledFor.has(target)) {
+        scrolledFor.add(target);
+
+        const rect = target.getBoundingClientRect();
+        const margin = 90;
+
+        if (rect.top < margin || rect.bottom > window.innerHeight - margin) {
+            target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+    }
+};
+
+const follow = () => {
+    if (!state.active || !ring) {
+        return;
+    }
+
+    const target = state.target;
+
+    if (target && !visible(target)) {
+        state.target = null;
+    }
+
+    if (!state.target) {
+        ring.style.opacity = '0';
+        blockers.forEach((blocker) => {
+            blocker.style.display = 'none';
+        });
+    } else {
+        const rect = state.target.getBoundingClientRect();
+        const pad = 6;
+        const left = rect.left - pad;
+        const top = rect.top - pad;
+        const width = rect.width + pad * 2;
+        const height = rect.height + pad * 2;
+        const animating = ring.style.opacity === '1' && performance.now() < animateUntil;
+
+        ring.style.transition = animating ? 'left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease' : 'opacity .35s ease';
+        ring.style.left = `${left}px`;
+        ring.style.top = `${top}px`;
+        ring.style.width = `${width}px`;
+        ring.style.height = `${height}px`;
+        ring.style.opacity = '1';
+
+        const boxes = [
+            [0, 0, window.innerWidth, Math.max(0, top)],
+            [0, top + height, window.innerWidth, Math.max(0, window.innerHeight - top - height)],
+            [0, top, Math.max(0, left), height],
+            [left + width, top, Math.max(0, window.innerWidth - left - width), height],
+        ];
+
+        blockers.forEach((blocker, index) => {
+            const [x, y, w, h] = boxes[index];
+
+            blocker.style.display = w > 0 && h > 0 ? 'block' : 'none';
+            blocker.style.left = `${x}px`;
+            blocker.style.top = `${y}px`;
+            blocker.style.width = `${w}px`;
+            blocker.style.height = `${h}px`;
+        });
+    }
+
+    frame = requestAnimationFrame(follow);
+};
+
+const render = () => {
+    if (!state.active || !body) {
+        return;
+    }
+
     const progress = progressBar();
 
     if (state.collapsed) {
         const task = currentTask();
 
-        draw({ id: 'collapsed', html: `<button type="button" data-expand class="flex w-full items-center gap-2 text-left text-sm font-medium"><span class="size-2 rounded-full bg-brand-500"></span><span class="flex-1 truncate">${escape(task?.title ?? 'Tutorial')}</span><span class="text-xs text-slate-400">${progress.done}/${progress.total}</span></button>`, talk: 0 });
-        body.className = body.className.replace('p-4', 'px-4 py-3');
-        moveRing(null);
+        setTarget(null);
+        draw({ key: `collapsed-${task?.key}-${progress.done}`, compact: true, html: `<button type="button" data-expand class="flex w-full items-center gap-2 text-left text-sm font-medium"><span class="size-2 rounded-full bg-brand-500"></span><span class="flex-1 truncate">${escape(task?.title ?? 'Tutorial')}</span><span class="text-xs text-slate-400">${progress.done}/${progress.total}</span></button>` });
 
         return;
     }
 
-    body.className = body.className.replace('px-4 py-3', 'p-4');
-
     if (state.listing) {
-        draw({ id: `list-${progress.done}`, html: `${header(progress, 'Checklist')}<div class="max-h-72 overflow-y-auto pr-1">${checklist()}</div><button type="button" data-back class="mt-3 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Terug naar de taak</button><button type="button" data-reset class="ml-2 mt-3 rounded-full px-2 py-1.5 text-xs text-slate-400 hover:text-rose-600">Opnieuw beginnen</button>`, talk: 0 });
-        moveRing(null);
+        setTarget(null);
+        draw({ key: `list-${progress.done}-${state.skipped.length}`, html: `${header(progress, 'Checklist')}<div class="max-h-72 overflow-y-auto pr-1">${checklist()}</div><div class="mt-3 flex items-center gap-2"><button type="button" data-back class="rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Terug naar de taak</button><button type="button" data-reset class="rounded-full px-2 py-1.5 text-xs text-slate-400 hover:text-rose-600">Opnieuw beginnen</button></div>` });
 
         return;
     }
 
     if (state.celebrating) {
-        draw({ id: `done-${state.celebrating}`, html: `${header(progress, 'Gelukt!')}<div class="flex items-center gap-3"><span class="grid size-10 place-items-center rounded-full bg-emerald-100 text-emerald-600"><svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><p class="text-sm font-semibold">${escape(state.celebrating)}</p></div>`, talk: 1200 });
-        moveRing(null);
+        setTarget(null);
+        draw({ key: `done-${state.celebrating}`, talk: 1200, html: `${header(progress, 'Gelukt!')}<div class="flex items-center gap-3"><span class="grid size-10 place-items-center rounded-full bg-emerald-100 text-emerald-600"><svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><p class="text-sm font-semibold">${escape(state.celebrating)}</p></div>` });
 
         return;
     }
@@ -531,59 +689,36 @@ const render = async () => {
     if (!task) {
         const everything = tasks().length > 0 && tasks().every((item) => isDone(item) || state.skipped.includes(item.key));
 
-        draw({ id: 'finished', html: `${header(progress, 'Klaar')}<h2 class="text-base font-semibold tracking-tight">${everything ? 'Je hebt alles gedaan!' : 'Er is niets te doen'}</h2><p class="mt-1 text-sm text-slate-600">${everything ? 'Je hebt een heel bedrijf opgebouwd: klanten, medewerkers, een project, uren, facturen, verlof en verzuim. Nu kun je het echt gebruiken.' : 'Jouw rol heeft geen taken in deze tutorial.'}</p><button type="button" data-stop class="mt-3 rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Sluiten</button>`, talk: 1500 });
-        moveRing(null);
+        setTarget(null);
+        draw({ key: `finished-${everything}`, talk: 1500, html: `${header(progress, 'Klaar')}<h2 class="text-base font-semibold tracking-tight">${everything ? 'Je hebt alles gedaan!' : 'Er is niets te doen'}</h2><p class="mt-1 text-sm text-slate-600">${everything ? 'Je hebt een heel bedrijf opgebouwd: klanten, medewerkers, een project, uren, facturen, verlof en verzuim. Nu kun je het echt gebruiken.' : 'Jouw rol heeft geen taken in deze tutorial.'}</p><button type="button" data-stop class="mt-3 rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Sluiten</button>` });
 
         return;
     }
 
     const found = activeHint(task);
     const index = tasks().indexOf(task) + 1;
-    const hintText = found ? (typeof found.hint.text === 'function' ? found.hint.text(found.target) : found.hint.text) : null;
-    const optional = found?.hint.optional;
+    let hintText = null;
+
+    try {
+        hintText = found ? (typeof found.hint.text === 'function' ? found.hint.text(found.target) : found.hint.text) : null;
+    } catch {
+        hintText = 'Doe de volgende stap op deze pagina.';
+    }
+
+    setTarget(found?.target ?? null);
 
     draw({
-        id: `${task.key}-${found ? task.hints.indexOf(found.hint) : 'go'}-${hintText}`,
+        key: `${task.key}|${found ? task.hints.indexOf(found.hint) : 'go'}|${hintText}`,
+        talk: 1100,
         html: `${header(progress, `${task.chapter} · taak ${index} van ${progress.total}`)}
             <h2 class="text-base font-semibold tracking-tight">${escape(task.title)}</h2>
             <p class="mt-0.5 text-xs leading-relaxed text-slate-500">${escape(task.goal)}</p>
-            <div class="mt-3 rounded-xl bg-brand-50 px-3 py-2.5 text-sm leading-relaxed text-brand-800 ring-1 ring-inset ring-brand-100">${found ? escape(hintText) : 'Open de juiste pagina. Ik breng je erheen.'}</div>
+            <div class="mt-3 rounded-xl bg-brand-50 px-3 py-2.5 text-sm leading-relaxed text-brand-800 ring-1 ring-inset ring-brand-100" data-hint>${found ? escape(hintText) : 'Open de juiste pagina. Ik breng je erheen.'}</div>
             <div class="mt-3 flex items-center justify-between gap-2">
                 <button type="button" data-skip class="rounded-full px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-700">Overslaan</button>
-                ${found ? (optional ? '<span class="text-[11px] text-slate-400">Mag leeg</span>' : '') : '<button type="button" data-go class="rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Ga ernaartoe</button>'}
+                ${found ? (found.hint.optional ? '<span class="text-[11px] text-slate-400">Mag leeg</span>' : '') : '<button type="button" data-go class="rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Ga ernaartoe</button>'}
             </div>`,
-        talk: 1100,
     });
-
-    moveRing(found?.target ?? null);
-};
-
-let lastTarget = null;
-
-const moveRing = (target) => {
-    if (!ring) {
-        return;
-    }
-
-    if (!target) {
-        ring.style.opacity = '0';
-        lastTarget = null;
-
-        return;
-    }
-
-    if (target !== lastTarget) {
-        lastTarget = target;
-        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
-
-    const rect = target.getBoundingClientRect();
-
-    ring.style.left = `${rect.left - 6}px`;
-    ring.style.top = `${rect.top - 6}px`;
-    ring.style.width = `${rect.width + 12}px`;
-    ring.style.height = `${rect.height + 12}px`;
-    ring.style.opacity = '1';
 };
 
 const fetchProgress = async () => {
@@ -597,13 +732,17 @@ const fetchProgress = async () => {
 };
 
 const poll = async () => {
-    if (!state.active || document.hidden) {
+    if (!state.active || document.hidden || polling_busy) {
         return;
     }
 
+    polling_busy = true;
+
     const result = await fetchProgress();
 
-    if (!result) {
+    polling_busy = false;
+
+    if (!result || !state.active) {
         return;
     }
 
@@ -612,6 +751,8 @@ const poll = async () => {
 
     const before = currentTask();
     const newly = tasks().filter((task) => !isDone(task) && taskDone(task));
+
+    writeState();
 
     if (newly.length === 0) {
         return;
@@ -624,7 +765,6 @@ const poll = async () => {
     const all = !currentTask();
 
     state.celebrating = newly[0].title;
-    state.shown = null;
     window.dispatchEvent(new Event('wolf:happy'));
     render();
 
@@ -634,78 +774,111 @@ const poll = async () => {
 
     setTimeout(() => {
         state.celebrating = false;
-        state.shown = null;
         render();
     }, all ? 2600 : 2000);
 };
 
 const onCardClick = async (event) => {
     const target = event.target;
+    const act = (name) => target.closest(`[data-${name}]`);
 
-    if (target.closest('[data-stop]')) {
+    if (act('stop')) {
         stop();
-    } else if (target.closest('[data-collapse]')) {
-        state.collapsed = true;
+    } else if (act('collapse') || act('expand')) {
+        state.collapsed = Boolean(act('collapse'));
         writeState();
-        state.shown = null;
         render();
-    } else if (target.closest('[data-expand]')) {
-        state.collapsed = false;
-        writeState();
-        state.shown = null;
+    } else if (act('list') || act('back')) {
+        state.listing = Boolean(act('list'));
         render();
-    } else if (target.closest('[data-list]')) {
-        state.listing = true;
-        state.shown = null;
-        render();
-    } else if (target.closest('[data-back]')) {
-        state.listing = false;
-        state.shown = null;
-        render();
-    } else if (target.closest('[data-reset]')) {
+    } else if (act('reset')) {
         await reset();
-    } else if (target.closest('[data-skip]')) {
+    } else if (act('skip')) {
         const task = currentTask();
 
         if (task) {
             state.skipped.push(task.key);
             writeState();
-            state.shown = null;
             render();
         }
-    } else if (target.closest('[data-go]')) {
+    } else if (act('go')) {
         const task = currentTask();
         const url = task ? await destination(task.go) : null;
 
         if (url) {
             location.href = url;
         } else if (task) {
-            state.shown = null;
-            card.firstElementChild.querySelector('.bg-brand-50').textContent = task.needs ?? 'Dit kan nog niet. Doe eerst de vorige taken.';
+            const hint = body?.querySelector('[data-hint]');
+
+            if (hint) {
+                hint.textContent = task.needs ?? 'Dit kan nog niet. Doe eerst de vorige taken.';
+            }
         }
     }
 };
 
-let listening = false;
+const onKey = (event) => {
+    if (state.active && event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        stop();
+    }
+};
 
-const startLoops = () => {
+const onVisible = () => {
+    if (!document.hidden) {
+        poll();
+    }
+};
+
+const onResize = () => {
+    dockWolf();
+    render();
+};
+
+const listen = () => {
+    const refresh = () => setTimeout(render, 30);
+
+    ['input', 'change', 'click'].forEach((name) => document.addEventListener(name, refresh, true));
+    window.addEventListener('resize', onResize);
+    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('keydown', onKey);
+    card.addEventListener('click', onCardClick);
+
+    observers.push(() => {
+        ['input', 'change', 'click'].forEach((name) => document.removeEventListener(name, refresh, true));
+        window.removeEventListener('resize', onResize);
+        document.removeEventListener('visibilitychange', onVisible);
+        document.removeEventListener('keydown', onKey);
+    });
+};
+
+function stop(keepState = false) {
+    state.active = false;
     clearInterval(loop);
     clearInterval(polling);
-    loop = setInterval(render, 350);
-    polling = setInterval(poll, 3000);
+    cancelAnimationFrame(frame);
+    observers.forEach((undo) => undo());
+    observers = [];
+    [...blockers, ring, card].forEach((element) => {
+        try {
+            element?.hidePopover?.();
+        } catch {
+            /* not open */
+        }
 
-    if (listening) {
-        return;
+        element?.remove();
+    });
+    card = ring = body = null;
+    blockers = [];
+    shownKey = null;
+    state.target = null;
+    drawToken++;
+
+    if (!keepState) {
+        writeState();
     }
 
-    listening = true;
-    ['input', 'change', 'click'].forEach((name) => document.addEventListener(name, () => setTimeout(render, 30), true));
-    window.addEventListener('resize', () => {
-        dockWolf();
-        render();
-    });
-    window.addEventListener('scroll', () => lastTarget && moveRing(lastTarget), true);
-};
+    window.wolfControl?.release();
+}
 
 async function reset() {
     localStorage.removeItem(KEY);
@@ -718,35 +891,50 @@ async function reset() {
     await begin(true);
 }
 
-function stop(keepState = false) {
-    state.active = false;
-    clearInterval(loop);
-    clearInterval(polling);
-    card?.remove();
-    ring?.remove();
-    card = ring = null;
-    state.shown = null;
-    lastTarget = null;
-
-    if (!keepState) {
-        writeState();
-    }
-
-    window.wolfControl?.release();
-}
+const run = (instant) => {
+    state.active = true;
+    localStorage.setItem(OFFERED, '1');
+    writeState();
+    mount(instant);
+    listen();
+    dockWolf(true);
+    loop = setInterval(render, 300);
+    polling = setInterval(poll, 3000);
+    frame = requestAnimationFrame(follow);
+    render();
+    setTimeout(poll, instant ? 200 : 600);
+};
 
 const begin = async (fresh = false) => {
-    if (state.active) {
+    if (state.active || state.starting) {
+        return;
+    }
+
+    state.starting = true;
+
+    const saved = fresh ? null : readState();
+
+    /* A tutorial that was open on the previous page comes back instantly from the saved state, without waiting for the network. */
+    if (saved?.active && saved.available) {
+        state.available = saved.available;
+        state.counts = saved.counts ?? {};
+        state.baseline = saved.baseline ?? {};
+        state.done = saved.done ?? [];
+        state.skipped = saved.skipped ?? [];
+        state.collapsed = saved.collapsed ?? false;
+        state.starting = false;
+        run(true);
+
         return;
     }
 
     const result = await fetchProgress();
 
     if (!result) {
+        state.starting = false;
+
         return;
     }
-
-    const saved = fresh ? null : readState();
 
     state.available = result.available;
     state.counts = result.counts;
@@ -754,15 +942,8 @@ const begin = async (fresh = false) => {
     state.done = saved?.done ?? [];
     state.skipped = saved?.skipped ?? [];
     state.collapsed = saved?.collapsed ?? false;
-    state.active = true;
-    state.shown = null;
-    localStorage.setItem(OFFERED, '1');
-    writeState();
-    build();
-    dockWolf(true);
-    startLoops();
-    render();
-    setTimeout(poll, 600);
+    state.starting = false;
+    run(false);
 };
 
 /* A friendly first-time offer, once per browser. */
