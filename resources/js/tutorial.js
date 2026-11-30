@@ -25,7 +25,14 @@ const hasValue = (value) => (element) => element.value === value;
 const checked = (element) => element.checked;
 const activeTab = (element) => element.classList.contains('text-brand-700');
 const inForm = (form, selector) => `${form} ${selector}`;
-const button = (scope, text) => () => [...document.querySelectorAll(`${scope} button, ${scope} a`)].find((element) => element.textContent.trim().toLowerCase().startsWith(text.toLowerCase()));
+const button = (scope, text) => () => {
+    const matches = (element) => element.textContent.trim().toLowerCase().startsWith(text.toLowerCase());
+
+    /* Real buttons first: a navigation link with the same words (like the "Goedkeuren" tab of the hours pages) is never the one we mean. */
+    return [...document.querySelectorAll(`${scope} button`)].find(matches) ?? [...document.querySelectorAll(`${scope} a`)].find(matches);
+};
+const newWeekRow = () => [...document.querySelectorAll('tr[data-service-scope]')].pop() ?? null;
+const weekField = (selector) => () => newWeekRow()?.querySelector(selector) ?? null;
 const nameField = () => [...document.querySelectorAll('main input[name="name"]')].pop();
 const submitButton = () => [...document.querySelectorAll('main button[type="submit"], main form button:not([type]), main button[form]')].filter((element) => element.getClientRects().length > 0 && !/annuleren|terug|verwijder|importeren/i.test(element.textContent)).pop();
 const save = () => ({ target: submitButton, text: (element) => `Klik op "${element.textContent.trim()}" om het op te slaan.` });
@@ -137,7 +144,7 @@ const TASKS = [
         goal: 'Zonder verlofsaldo kan niemand verlof opnemen. Je kent hier uren toe.',
         hints: [
             { when: /^\/employees\/\d+$/, target: 'button[data-tab-target="leave"]', until: activeTab, text: 'Open het tabblad Verlof.' },
-            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/balance"]', 'select[name="action"]'), until: (element) => element.value !== '' && element.selectedOptions[0]?.textContent.trim() === 'Toekenning', text: 'Kies bij Actie "Toekenning".' },
+            { when: /^\/employees\/\d+$/, target: inForm('form[action$="/balance"]', 'select[name="action"]'), until: hasValue('allocation'), text: 'Kies bij Actie "Verlofuren toekennen (vakantie)".' },
             { when: /^\/employees\/\d+$/, target: inForm('form[action$="/balance"]', 'input[name="hours"]'), until: filled, text: 'Vul bij Uren in hoeveel verlofuren je toekent, bijvoorbeeld 200.' },
             { when: /^\/employees\/\d+$/, target: button('form[action$="/balance"]', 'Opslaan'), text: 'Klik op Opslaan.' },
         ],
@@ -186,7 +193,7 @@ const TASKS = [
             { when: /\/services\/create/, target: 'select[name="invoice_method"]', until: hasValue('subscription'), text: 'Kies als Factuurmethode "Abonnement".' },
             { when: /\/services\/create/, target: 'input[name="price"]', until: (element) => Number(element.value) > 0, text: 'Vul de prijs per periode in, bijvoorbeeld 25.' },
             { when: /\/services\/create/, target: 'select[name="auto_invoice"]', until: (element) => element.value !== 'off', text: 'Kies bij Facturatie "Automatisch conceptfactuur aanmaken". Dan maakt het systeem de facturen zelf.' },
-            { when: /\/services\/create/, target: 'input[name="invoice_from"]', until: hasValue(ctx.lastMonth), text: () => `Vul bij Factureren vanaf ${ctx.lastMonth} in (de eerste dag van vorige maand). Dan staat er straks een periode klaar om te factureren.` },
+            { when: /\/services\/create/, target: 'input[name="invoice_from"]', until: (element) => element.value !== '' && element.value < ctx.today, text: () => `Vul bij Factureren vanaf een datum in het verleden in, bijvoorbeeld ${ctx.lastMonth} (de eerste dag van vorige maand). Dan staat er straks een periode klaar om te factureren.` },
             { when: /\/services\/create/, ...save() },
         ],
     },
@@ -194,12 +201,12 @@ const TASKS = [
         chapter: 'Projecten en uren', key: 'hours_written', title: 'Schrijf je eerste uren', go: '/hours/week', needs: 'Maak eerst een project met een dienst waarop uren mogen worden geboekt, en je eigen medewerkerprofiel.',
         goal: 'In de weekstaat typ je per dag hoeveel uur je aan welke dienst werkte.',
         hints: [
-            { when: /^\/hours\/week/, target: button('main', '+ Rij toevoegen'), until: () => document.querySelector('select[name="rows[0][project_id]"]'), text: 'Klik op "+ Rij toevoegen".' },
-            { when: /^\/hours\/week/, target: 'select[name="rows[0][project_id]"]', until: (element) => element.value !== '', text: 'Kies je project.' },
-            { when: /^\/hours\/week/, target: 'select[name="rows[0][project_service_id]"]', until: (element) => element.value !== '', text: 'Kies de dienst met nacalculatie.' },
-            { when: /^\/hours\/week/, target: 'select[name="rows[0][hour_type_id]"]', until: (element) => element.value !== '', text: 'Kies de urensoort.' },
-            { when: /^\/hours\/week/, target: () => document.querySelector(`input[name="rows[0][hours][${ctx.today}]"]`) ?? document.querySelector('input[name^="rows[0][hours]"]'), until: (element) => element.value !== '', text: 'Typ in het vakje van vandaag het aantal uren, bijvoorbeeld 6.' },
-            { when: /^\/hours\/week/, target: button('main', 'Opslaan'), text: 'Klik op Opslaan.' },
+            { when: /^\/hours\/week/, target: '[data-week-add]', until: () => newWeekRow(), text: 'Klik op "+ Rij toevoegen" onderaan de tabel.' },
+            { when: /^\/hours\/week/, target: weekField('select[data-project-select]'), until: (element) => element.value !== '', text: 'Kies in de nieuwe rij je project.' },
+            { when: /^\/hours\/week/, target: weekField('select[data-service-select]'), until: (element) => element.value !== '', text: 'Kies de dienst waarop je uren schrijft, bijvoorbeeld die met nacalculatie.' },
+            { when: /^\/hours\/week/, target: weekField('select[name$="[hour_type_id]"]'), until: (element) => element.value !== '', text: 'Kies de urensoort, bijvoorbeeld Architect.' },
+            { when: /^\/hours\/week/, target: () => weekField(`input[data-cell="${ctx.today}"]`)() ?? weekField('input[data-cell]')(), until: (element) => element.value !== '', text: 'Typ in het vakje van vandaag het aantal uren, bijvoorbeeld 6.' },
+            { when: /^\/hours\/week/, target: button('main form#week-form', 'Opslaan'), text: 'Klik op Opslaan.' },
         ],
     },
     {
@@ -213,8 +220,8 @@ const TASKS = [
         chapter: 'Projecten en uren', key: 'hours_approved', title: 'Keur de uren goed', go: '/hours/approvals', needs: 'Dien eerst uren in.',
         goal: 'Pas goedgekeurde uren komen op een factuur. Als beheerder mag je alles goedkeuren.',
         hints: [
-            { when: /^\/hours\/approvals/, target: 'main input[type="checkbox"]', until: (element) => document.querySelectorAll('main tbody input[type="checkbox"]:checked').length > 0, text: 'Vink de ingediende urenregel aan.' },
-            { when: /^\/hours\/approvals/, target: button('main', 'Goedkeuren'), text: 'Klik op Goedkeuren.' },
+            { when: /^\/hours\/approvals/, target: 'main input[data-row-check]', until: () => document.querySelectorAll('main input[data-row-check]:checked').length > 0, text: 'Vink de ingediende urenregel aan.' },
+            { when: /^\/hours\/approvals/, target: 'main button[name="action"][value="approve"]', text: 'Klik bij "Met selectie" op de groene knop Goedkeuren.' },
         ],
     },
     {
@@ -294,7 +301,7 @@ const TASKS = [
     {
         chapter: 'Verlof en verzuim', key: 'leave_approved', title: 'Keur het verlof goed', go: '/leave-requests', needs: 'Vraag eerst verlof aan voor je collega.',
         goal: 'Leidinggevenden handelen verlof af. Bij goedkeuren gaan de uren van het saldo af.',
-        hints: [{ when: /^\/leave-requests/, target: button('main', 'Goedkeuren'), text: 'Klik bij de aanvraag van je collega op Goedkeuren.' }],
+        hints: [{ when: /^\/leave-requests/, target: 'main button[name="decision"][value="approve"]', text: 'Klik bij de aanvraag van je collega op Goedkeuren.' }],
     },
     {
         chapter: 'Verlof en verzuim', key: 'absence', title: 'Meld iemand ziek', go: '/absences', needs: 'Maak eerst een medewerker.',
@@ -332,6 +339,10 @@ let animateUntil = 0;
 let polling_busy = false;
 let observers = [];
 const scrolledFor = new WeakSet();
+let typedAt = 0;
+let lastPercent = null;
+let instantStart = false;
+let ringArmed = false;
 
 const visible = (element) => element && element.isConnected && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
 
@@ -398,7 +409,10 @@ const activeHint = (task) => {
                 continue;
             }
 
-            if (hint.until && target && hint.until(target)) {
+            /* While someone is still typing in a field, the highlight stays: it moves on after a short pause or when the field loses focus. */
+            const typing = target instanceof HTMLInputElement && !['checkbox', 'radio'].includes(target.type) && document.activeElement === target && Date.now() - typedAt < 1100;
+
+            if (hint.until && target && hint.until(target) && !typing) {
                 continue;
             }
         } catch {
@@ -463,18 +477,18 @@ const scroller = (target) => {
 const BASE = 'w-[19.5rem] max-w-[calc(100vw-1rem)] rounded-2xl bg-white text-ink shadow-2xl ring-1 ring-slate-200';
 
 const mount = (instant) => {
-    card = layer(el(`<div class="fixed bottom-4 right-4 z-[55] flex items-end" data-tutorial-card><div class="${BASE} p-4" data-body></div></div>`));
+    instantStart = instant;
+    ringArmed = false;
+    card = layer(el(`<div class="fixed left-0 top-0 z-[55]" data-tutorial-card style="transition:none"><div class="${BASE} p-4" data-body></div></div>`));
     body = card.firstElementChild;
-    ring = layer(el('<div class="pointer-events-none fixed z-[54] rounded-xl opacity-0 ring-2 ring-white/90" data-tutorial-ring style="box-shadow:0 0 0 4px rgba(58,181,189,.45),0 0 0 9999px rgba(15,23,42,.62)"></div>'));
+    body.innerHTML = '<div data-inner></div>';
+    body.style.transition = 'padding .35s ease';
+    ring = layer(el('<div class="tut-ring pointer-events-none fixed z-[54] rounded-xl opacity-0 ring-2 ring-white/90" data-tutorial-ring style="--glow:4px"></div>'));
     blockers = [0, 1, 2, 3].map(() => layer(el('<div class="fixed z-[53]" style="display:none;left:0;top:0;cursor:not-allowed" data-tutorial-blocker></div>')));
     document.body.append(...blockers, ring, card);
 
     if (!instant) {
         card.style.opacity = '0';
-        card.style.transition = 'opacity .5s ease';
-        requestAnimationFrame(() => {
-            card.style.opacity = '1';
-        });
     }
 
     promote();
@@ -485,12 +499,12 @@ const mount = (instant) => {
             scroller(state.target).scrollBy({ top: event.deltaY, left: event.deltaX });
         }, { passive: false });
         blocker.addEventListener('pointerdown', () => {
-            card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+            body?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
             window.dispatchEvent(new Event('wolf:nudge'));
         });
     });
 
-    const resize = new ResizeObserver(() => dockWolf());
+    const resize = new ResizeObserver(() => layoutDock());
 
     resize.observe(body);
     observers.push(() => resize.disconnect());
@@ -506,18 +520,76 @@ const mount = (instant) => {
     observers.push(() => watcher.disconnect());
 };
 
-const dockWolf = (instant = false) => {
-    if (!body) {
+/*
+ * Where the card and the wolf stand. They prefer the bottom right corner, but move to another corner as soon as they would
+ * cover the highlighted element, so the thing you have to click is never hidden behind them.
+ */
+let dockPosition = 'BR';
+let dockKey = '';
+let dockReady = false;
+
+const layoutDock = () => {
+    if (!card || !body) {
         return;
     }
 
-    const size = window.wolfControl?.size ?? { width: 132, height: 83 };
-    const box = body.getBoundingClientRect();
-    const narrow = window.innerWidth < 720;
-    const x = narrow ? window.innerWidth - size.width - 8 : box.left - size.width + 22;
-    const y = narrow ? box.top - size.height + 12 : box.bottom - size.height + 6;
+    const width = body.offsetWidth;
+    const height = body.offsetHeight;
 
-    window.wolfControl?.guide(Math.max(4, x), Math.max(4, y), 1, instant);
+    if (height === 0) {
+        return;
+    }
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const size = window.wolfControl?.size ?? { width: 132, height: 83 };
+    const narrow = vw < 720;
+    const edge = vw >= 1024 ? 224 : 0;
+    const wolfSide = narrow ? 0 : size.width - 22;
+    const rect = state.target?.getBoundingClientRect();
+    const key = [dockPosition, width, height, vw, vh, rect ? [rect.left, rect.top, rect.width, rect.height].map(Math.round).join(',') : ''].join('|');
+
+    if (key === dockKey) {
+        return;
+    }
+
+    dockKey = key;
+
+    const spots = {
+        BR: [vw - 16 - width, vh - 16 - height],
+        BL: [edge + 16 + wolfSide, vh - 16 - height],
+        TR: [vw - 16 - width, 16 + (narrow ? size.height : 0)],
+        TL: [edge + 16 + wolfSide, 16 + (narrow ? size.height : 0)],
+    };
+
+    const covers = ([x, y]) => {
+        if (!rect) {
+            return false;
+        }
+
+        const pad = 16;
+        const left = x - wolfSide;
+        const top = narrow ? y - size.height + 12 : Math.min(y, y + height - size.height + 6);
+
+        return !(rect.right + pad < left || rect.left - pad > x + width || rect.bottom + pad < top || rect.top - pad > y + height);
+    };
+
+    dockPosition = [dockPosition, 'BR', 'BL', 'TR', 'TL'].find((name) => !covers(spots[name])) ?? dockPosition;
+
+    const [x, y] = spots[dockPosition];
+
+    card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    window.wolfControl?.guide(Math.max(4, narrow ? vw - size.width - 8 : x - size.width + 22), Math.max(4, narrow ? y - size.height + 12 : y + height - size.height + 6), 1, !dockReady);
+
+    if (!dockReady) {
+        dockReady = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (card) {
+                card.style.transition = 'transform .55s cubic-bezier(.2,.8,.2,1), opacity .5s ease';
+                card.style.opacity = '1';
+            }
+        }));
+    }
 };
 
 const progressBar = () => {
@@ -548,36 +620,110 @@ const header = (progress, label) => `
             <button type="button" data-stop class="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutorial stoppen"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </span>
     </div>
-    <div class="mb-3 h-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-brand-500 transition-[width] duration-700 ease-out" style="width:${progress.percent}%"></div></div>`;
+    <div class="mb-3 h-1 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-brand-500 transition-[width] duration-700 ease-out" data-progress="${progress.percent}" style="width:${progress.percent}%"></div></div>`;
 
-/* Swaps the card content with a short cross-fade; a newer view always wins over an older one that is still waiting. */
+/* The progress bar grows from where it was instead of jumping. */
+const settleProgress = (container) => {
+    const bar = container.querySelector('[data-progress]');
+
+    if (!bar) {
+        return;
+    }
+
+    const to = Number(bar.dataset.progress);
+
+    if (lastPercent !== null && lastPercent !== to) {
+        bar.style.width = `${lastPercent}%`;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            bar.style.width = `${to}%`;
+        }));
+    }
+
+    lastPercent = to;
+};
+
+/*
+ * Swaps the card content: the old text fades out, the card grows or shrinks to the size of the new text and the new text
+ * slides in. A newer view always wins over an older one that is still waiting.
+ */
 const draw = (view) => {
     if (!body || view.key === shownKey) {
         return;
     }
 
+    const inner = body.firstElementChild;
     const first = shownKey === null;
     const token = ++drawToken;
+    const padding = view.compact ? 'px-4 py-3' : 'p-4';
 
     shownKey = view.key;
-    body.style.transition = 'opacity .14s ease';
-    body.style.opacity = '0';
+
+    const talk = () => {
+        if (view.talk) {
+            window.wolfControl?.mode('talk');
+            setTimeout(() => token === drawToken && window.wolfControl?.mode('idle'), view.talk);
+        }
+    };
+
+    if (first) {
+        body.className = `${BASE} ${padding}`;
+        inner.innerHTML = view.html;
+        settleProgress(inner);
+        talk();
+
+        return;
+    }
+
+    inner.style.transition = 'opacity .12s ease, transform .12s ease';
+    inner.style.opacity = '0';
+    inner.style.transform = 'translateY(-3px)';
 
     setTimeout(() => {
         if (token !== drawToken || !body) {
             return;
         }
 
-        body.className = `${BASE} ${view.compact ? 'px-4 py-3' : 'p-4'}`;
-        body.innerHTML = view.html;
-        body.style.opacity = '1';
-        requestAnimationFrame(() => dockWolf());
+        const from = inner.offsetHeight;
 
-        if (view.talk) {
-            window.wolfControl?.mode('talk');
-            setTimeout(() => token === drawToken && window.wolfControl?.mode('idle'), view.talk);
-        }
-    }, first ? 0 : 140);
+        inner.style.transition = 'none';
+        inner.style.overflow = 'hidden';
+        inner.style.height = 'auto';
+        body.className = `${BASE} ${padding}`;
+        inner.innerHTML = view.html;
+        settleProgress(inner);
+
+        const to = inner.offsetHeight;
+
+        inner.style.height = `${from}px`;
+        inner.style.transform = 'translateY(6px)';
+        void inner.offsetHeight;
+
+        let started = false;
+        const grow = () => {
+            if (started || token !== drawToken || !body) {
+                return;
+            }
+
+            started = true;
+            inner.style.transition = 'height .38s cubic-bezier(.2,.8,.2,1), opacity .24s ease .05s, transform .34s cubic-bezier(.2,.8,.2,1)';
+            inner.style.height = `${to}px`;
+            inner.style.opacity = '1';
+            inner.style.transform = 'none';
+        };
+
+        /* A background tab pauses animation frames: the timer makes sure the text still appears. */
+        requestAnimationFrame(grow);
+        setTimeout(grow, 90);
+
+        setTimeout(() => {
+            if (token === drawToken && body) {
+                inner.style.height = '';
+                inner.style.overflow = '';
+            }
+        }, 420);
+
+        talk();
+    }, 120);
 };
 
 /* The highlighted element: the ring and the four blocking panels follow it every frame, so nothing lags behind a scroll. */
@@ -612,6 +758,8 @@ const follow = () => {
         state.target = null;
     }
 
+    layoutDock();
+
     if (!state.target) {
         ring.style.opacity = '0';
         blockers.forEach((blocker) => {
@@ -624,14 +772,21 @@ const follow = () => {
         const top = rect.top - pad;
         const width = rect.width + pad * 2;
         const height = rect.height + pad * 2;
-        const animating = ring.style.opacity === '1' && performance.now() < animateUntil;
+        const animating = ringArmed && ring.style.opacity === '1' && performance.now() < animateUntil;
 
-        ring.style.transition = animating ? 'left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease' : 'opacity .35s ease';
+        /* After a page change the spotlight is there at once, so the page does not flash undimmed. */
+        ring.style.transition = !ringArmed && instantStart ? 'none' : animating ? 'left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1),opacity .4s ease' : 'opacity .4s ease';
         ring.style.left = `${left}px`;
         ring.style.top = `${top}px`;
         ring.style.width = `${width}px`;
         ring.style.height = `${height}px`;
         ring.style.opacity = '1';
+
+        if (!ringArmed) {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                ringArmed = true;
+            }));
+        }
 
         const boxes = [
             [0, 0, window.innerWidth, Math.max(0, top)],
@@ -830,12 +985,18 @@ const onVisible = () => {
 };
 
 const onResize = () => {
-    dockWolf();
+    dockKey = '';
+    layoutDock();
     render();
 };
 
 const listen = () => {
     const refresh = () => setTimeout(render, 30);
+    const typed = () => {
+        typedAt = Date.now();
+    };
+
+    document.addEventListener('input', typed, true);
 
     ['input', 'change', 'click'].forEach((name) => document.addEventListener(name, refresh, true));
     window.addEventListener('resize', onResize);
@@ -845,6 +1006,7 @@ const listen = () => {
 
     observers.push(() => {
         ['input', 'change', 'click'].forEach((name) => document.removeEventListener(name, refresh, true));
+        document.removeEventListener('input', typed, true);
         window.removeEventListener('resize', onResize);
         document.removeEventListener('visibilitychange', onVisible);
         document.removeEventListener('keydown', onKey);
@@ -869,6 +1031,9 @@ function stop(keepState = false) {
     });
     card = ring = body = null;
     blockers = [];
+    dockReady = false;
+    dockKey = '';
+    dockPosition = 'BR';
     shownKey = null;
     state.target = null;
     drawToken++;
@@ -897,7 +1062,6 @@ const run = (instant) => {
     writeState();
     mount(instant);
     listen();
-    dockWolf(true);
     loop = setInterval(render, 300);
     polling = setInterval(poll, 3000);
     frame = requestAnimationFrame(follow);
