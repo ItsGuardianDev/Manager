@@ -316,7 +316,7 @@ const readState = () => {
     }
 };
 
-const writeState = () => localStorage.setItem(KEY, JSON.stringify({ baseline: state.baseline, done: state.done, skipped: state.skipped, collapsed: state.collapsed }));
+const writeState = () => localStorage.setItem(KEY, JSON.stringify({ active: state.active, baseline: state.baseline, done: state.done, skipped: state.skipped, collapsed: state.collapsed }));
 
 const state = { baseline: {}, done: [], skipped: [], collapsed: false, available: [], counts: {}, active: false, shown: null, celebrating: false, listing: false };
 let card = null;
@@ -686,11 +686,19 @@ const onCardClick = async (event) => {
     }
 };
 
+let listening = false;
+
 const startLoops = () => {
     clearInterval(loop);
     clearInterval(polling);
     loop = setInterval(render, 350);
     polling = setInterval(poll, 3000);
+
+    if (listening) {
+        return;
+    }
+
+    listening = true;
     ['input', 'change', 'click'].forEach((name) => document.addEventListener(name, () => setTimeout(render, 30), true));
     window.addEventListener('resize', () => {
         dockWolf();
@@ -811,7 +819,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    if (readState()) {
+    /* Only a tutorial that is still open comes back on the next page. A closed one keeps its progress for the next start. */
+    if (readState()?.active) {
         begin();
     } else {
         offer();
