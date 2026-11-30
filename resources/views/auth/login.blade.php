@@ -4,13 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Inloggen · {{ config('app.name') }}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <script>(function(){try{var t=localStorage.getItem("theme");if(!t){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})()</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="grid min-h-full place-items-center px-4 text-ink antialiased">
 <div class="w-full max-w-sm">
     <div class="mb-8 text-center">
-        <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-500 text-3xl font-extrabold text-white">m</span>
+        <x-logo size="size-16" class="mx-auto" />
         <h1 class="mt-5 text-2xl font-semibold tracking-tight">Inloggen bij {{ config('app.name') }}</h1>
     </div>
     <form method="POST" action="{{ route('login') }}" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'CRM') · {{ config('app.name') }}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <script>(function(){try{var t=localStorage.getItem("theme");if(!t){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})()</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -54,11 +55,11 @@
     $paletteItems[] = ['group' => 'Ga naar', 'title' => 'Meldingen', 'subtitle' => 'Persoonlijk', 'url' => route('notifications.index')];
 @endphp
 <div class="flex h-14 shrink-0 items-center justify-between bg-ink px-4 text-white lg:hidden">
-    <a href="{{ route('organizations.index') }}" class="flex items-center gap-3"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
+    <a href="{{ route('organizations.index') }}" class="flex items-center gap-3"><x-logo /><span class="font-semibold tracking-tight">{{ config('app.name') }}</span></a>
     <button type="button" data-toggle="sidebar" class="grid size-9 place-items-center rounded-lg hover:bg-white/10" aria-label="Menu"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 <aside id="sidebar" class="hidden w-full shrink-0 flex-col bg-ink text-white lg:flex lg:w-56">
-    <a href="{{ route('dashboard') }}" class="hidden h-14 items-center gap-3 px-5 lg:flex"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
+    <a href="{{ route('dashboard') }}" class="hidden h-14 items-center gap-3 px-5 lg:flex"><x-logo /><span class="font-semibold tracking-tight">{{ config('app.name') }}</span></a>
     <div class="px-3 pb-2">
         <button type="button" data-palette-open class="flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-left text-sm text-slate-300 hover:bg-white/15" aria-label="Zoeken en snel navigeren">
             <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
