@@ -12,6 +12,7 @@
     $hrUrl = $user->can('viewAny', \App\Models\Employee::class) ? route('employees.index') : ($user->employee ? route('employees.show', $user->employee) : null);
     $unreadNotifications = $user->unreadNotifications()->count();
     $icons = [
+        'home' => '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
         'building' => '<path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M3 21h18M8 8h2M8 12h2M8 16h2"/>',
         'people' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.5c2 .7 3.5 2.5 3.5 5.5"/>',
         'wallet' => '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
@@ -21,6 +22,7 @@
         'badge' => '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.6-2 2.2-3 4-3s3.4 1 4 3"/>',
     ];
     $sections = [
+        '' => [['dashboard', 'dashboard', 'Dashboard', 'home', true]],
         'Relaties' => [['organizations.index', 'organizations.*', 'Bedrijven', 'building', true], ['people.index', 'people.*', 'Personen', 'people', true], ['debtors.index', 'debtors.*', 'Debiteuren', 'wallet', true]],
         'Projecten' => [['projects.index', 'projects.*,purchases.*,project-settings.*', 'Projecten', 'folder', $user->can('projects.view')], ['services.index', 'services.*', 'Diensten', 'tag', $user->can('projects.view')], ['hours.index', 'hours.*', 'Uren', 'clock', $user->can('hours.register') || $user->can('hours.approve') || $user->can('hours.manage')], ['invoices.index', 'invoices.*', 'Facturen', 'wallet', $user->can('invoices.view')]],
         'Organisatie' => [[null, 'employees.*,leave-requests.*,absences.*,collective-leave.*,reports.*,teams.*,disciplines.*,user-groups.*', 'Medewerkers', 'badge', (bool) $hrUrl]],
@@ -54,7 +56,7 @@
     <button type="button" data-toggle="sidebar" class="grid size-9 place-items-center rounded-lg hover:bg-white/10" aria-label="Menu"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 <aside id="sidebar" class="hidden w-full shrink-0 flex-col bg-ink text-white lg:flex lg:w-56">
-    <a href="{{ route('organizations.index') }}" class="hidden h-14 items-center gap-3 px-5 lg:flex"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
+    <a href="{{ route('dashboard') }}" class="hidden h-14 items-center gap-3 px-5 lg:flex"><span class="grid size-8 place-items-center rounded-full bg-brand-500 text-sm font-extrabold">m</span><span class="font-semibold tracking-tight">CRM</span></a>
     <div class="px-3 pb-2">
         <button type="button" data-palette-open class="flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-left text-sm text-slate-300 hover:bg-white/15" aria-label="Zoeken en snel navigeren">
             <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -66,7 +68,7 @@
         @foreach ($sections as $title => $items)
             @if (collect($items)->contains(fn ($item) => $item[4]))
                 <div>
-                    <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ $title }}</p>
+                    @if ($title !== '')<p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ $title }}</p>@endif
                     @foreach ($items as [$route, $match, $label, $icon, $visible])
                         @if ($visible)
                             <a href="{{ $route ? route($route) : $hrUrl }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs(...explode(',', $match)) ? 'bg-brand-500 text-white' : 'text-slate-300 hover:bg-white/10' }}">

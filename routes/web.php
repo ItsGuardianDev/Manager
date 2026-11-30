@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CollectiveLeaveController;
 use App\Http\Controllers\CustomerGroupController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtorController;
 use App\Http\Controllers\DefaultServiceController;
 use App\Http\Controllers\DisciplineController;
@@ -50,7 +51,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('search', SearchController::class)->name('search');
     Route::get('tutorial/progress', TutorialController::class)->name('tutorial.progress');
-    Route::redirect('/', '/organizations');
+    Route::get('/', DashboardController::class)->name('dashboard');
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     // Companies

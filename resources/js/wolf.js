@@ -9,7 +9,7 @@ const WIDTH = 132;
 const HEIGHT = Math.round((WIDTH * 100) / 160);
 const SPEED = 50;
 
-const SVG = `
+export const SVG = `
 <svg viewBox="0 0 160 100" width="${WIDTH}" aria-hidden="true">
     <defs>
         <linearGradient id="wolf-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a33"/><stop offset=".55" stop-color="#171c23"/><stop offset="1" stop-color="#10141a"/></linearGradient>

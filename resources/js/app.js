@@ -4,6 +4,7 @@ import "./progress";
 import "./confetti";
 import "./countup";
 import "./wolf";
+import "./empty";
 import "./tutorial";
 
 

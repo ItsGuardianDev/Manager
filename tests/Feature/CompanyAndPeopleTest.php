@@ -25,7 +25,7 @@ class CompanyAndPeopleTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'secret-pass']);
 
-        $this->post('login', ['email' => $user->email, 'password' => 'secret-pass'])->assertRedirect(route('organizations.index'));
+        $this->post('login', ['email' => $user->email, 'password' => 'secret-pass'])->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
 
         auth()->logout();
